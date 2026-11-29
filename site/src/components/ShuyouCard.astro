@@ -7,12 +7,17 @@
 // 主要指標には年度ごとの計画値がないので、図には計画の道すじを引かない。図はスタート・いま・ゴールの位置を見せるので、値は箱にせず1行にまとめる。
 // 中期実施計画で基準値・目標値が新しくなったことは、表の計画期間ごとの基準値・目標値で見られるので書かない（成果指標と同じ）。
 // 男性・女性のように1つの欄に値が並ぶ指標は、部分ごとに②③を並べる（分け方と、図に置く数の読み取りは lib/data.ts の shuyouRows）
+// ⑤その計画期間の実施計画にある、報告に無い物差し（R13 の目標値・全国の現状）と、指標と目標値を決めた考え方（畳む）。
+// 考え方は基本施策の表の指標すべてについて1つなので、表の指標が2つの基本施策では、カードではなく基本施策のページがカードの後ろに出す
 import SeikaChart from './SeikaChart.astro';
 import ShuyouTable from './ShuyouTable.astro';
 import ShuyouSays from './ShuyouSays.astro';
 import ShareMenu from './ShareMenu.astro';
 import ShuyouStatusTag from './ShuyouStatusTag.astro';
 import RouteVals from './RouteVals.astro';
+import PlanTargets from './PlanTargets.astro';
+import PlanReason from './PlanReason.astro';
+import { shuyouPlanOf } from '../lib/jisshi.ts';
 import { LATEST, yearLabel, refText, shuyouUnit, shuyouSteps, shuyouStatusOfCard, type ShuyouGroupOfKihon, type ShuyouPart } from '../lib/data.ts';
 
 // カードの id（g.anchor）は、将来像のページ・指標のマップ・計画の目次・シェア用のページから飛ぶ先。says はこの指標についての評価検証報告書の県の説明
@@ -22,6 +27,7 @@ const x = g.latest;
 const yl = yearLabel(x.year);
 const split = g.parts.length > 1;
 const tags = shuyouStatusOfCard(g);
+const plan = shuyouPlanOf(g.kihon.id, g);
 // 欄の後ろのかっこ（基準年・「速報値」など）は、外側のかっこを外して値の後ろに小さく出す
 const unparen = (s: string) => s.replace(/^\s*[（(]/, '').replace(/[）)]\s*$/, '');
 // スタート → いま → ゴールの値（lib/data.ts の shuyouSteps）
@@ -54,7 +60,9 @@ const valsOf = (p: ShuyouPart) => {
         <ShuyouTable g={g} part={p} />
       </div>
   ))}
+  {plan && <PlanTargets plan={plan.plan} targets={plan.row.targets} national={plan.row.national} />}
   <ShuyouSays g={g} text={says} />
+  {plan && plan.table.rows.length === 1 && <PlanReason plan={plan.plan} text={plan.table.reason} />}
 </article>
 
 <style>

@@ -1,0 +1,27 @@
+---
+// 実施計画にある、報告に無い物差し（成果指標・主要指標のカード）。計画の目標値（R13 まで）を1行に並べ、全国の現状は参考として小さく後ろに添える
+// （全国と比べて遅れを目立たせない。docs/design.md の1章）。値は計画の印字のまま
+import { JISSHI_PLANS, type JisshiPlan } from '../lib/jisshi.ts';
+
+interface Props { plan: JisshiPlan; targets: { label: string; v: string; note?: string }[]; national?: string; refs?: string[] }
+const { plan, targets, national, refs = [] } = Astro.props;
+const showNational = national && national !== '－';
+---
+<p class="pt small">
+  <span class="pt-l">{JISSHI_PLANS[plan].name}の目標値<span class="sr-only">：</span></span>
+  {targets.map((t, i) => <span class="pt-v">{i > 0 && <span class="sr-only">、</span>}{t.label} <b>{t.v}</b>{t.note && <span class="pt-n">（{t.note}）</span>}</span>)}
+</p>
+{(showNational || refs.length > 0) && (
+  <p class="pt-ref small secondary">
+    {showNational && <span>全国の現状（参考）: {national}</span>}
+    {refs.map((r, i) => <span>{(showNational || i > 0) && <span class="sr-only">。</span>}{r}</span>)}
+  </p>
+)}
+
+<style>
+  .pt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; margin: 12px 0 0; }
+  .pt-l { font-size: 0.75rem; font-weight: 700; color: var(--ink-2); }
+  .pt-v b { font-family: var(--font-num); font-weight: 600; }
+  .pt-n { font-size: 0.75rem; color: var(--ink-2); }
+  .pt-ref { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 2px 0 0; font-size: 0.75rem; }
+</style>

@@ -134,6 +134,17 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(out[0]["pages"], [15, 16])
         self.assertEqual([r[0]["text"] for r in out[0]["body"]], ["県民", "事業者", "市町村"])
 
+    def test_shuyou_drops_empty_rows(self):
+        """主要指標の表の下に付いてきた、グラフの枠の空の行は除く。"""
+        def cell(r, c, text):
+            return {"r": r, "c": c, "cs": 1, "rs": 1, "lines": [line(60, t, 120, right=400) for t in text.split("\n") if t], "top": 0}
+        head = ["主要指標名", "基準値", "R６年度目標値", "R９年度目標値", "R13年度目標値", "全国の現状（参考年）"]
+        body = ["二酸化炭素排出量", "1,159万t-CO₂", "982万t-CO₂", "876万t-CO₂", "731万t-CO₂", "11億800万t-CO₂"]
+        t = Table(14, 100, [[cell(0, i, x) for i, x in enumerate(head)], [cell(1, i, x) for i, x in enumerate(body)], [cell(2, 0, "")]], 6)
+        out = j.shape_table(t, None, None)
+        self.assertEqual(out["table"], "shuyou")
+        self.assertEqual([[c["text"] for c in r] for r in out["body"]], [body])
+
     def test_shouraizou(self):
         """基本施策の札の前に、将来像が変わったら将来像の見出しを置く（名前は施策体系表から）。"""
         b = Builder()

@@ -31,8 +31,10 @@ import ExtLink from '../../components/ExtLink.astro';
 import IkkatsuCard from '../../components/IkkatsuCard.astro';
 import Says from '../../components/Says.astro';
 import SecHead from '../../components/SecHead.astro';
-import { KANKO, IKKATSU_LATEST, IKKATSU_HREF, GRADES, ikkatsuOf, kankoOfPdcaShisaku, kankoShisakuHref, countGrades } from '../../lib/plans.ts';
+import { KANKO, IKKATSU_LATEST, IKKATSU_HREF, GRADES, ikkatsuOf, kankoOfPdcaShisaku, kankoShisakuHref, countGrades, planSourceLink } from '../../lib/plans.ts';
 import { honbunHrefOf } from '../../lib/honbun.ts';
+import PlanTargets from '../../components/PlanTargets.astro';
+import { JISSHI_PLANS, planOfYear, seikaPlan } from '../../lib/jisshi.ts';
 
 // URL は lib/routes.ts で決める（docs/site.md の 8章）
 export const getStaticPaths = ROUTES['shisaku/[id]'];
@@ -53,6 +55,11 @@ const head = shisakuHead(s);
 const toriCounts = head.tori;
 const seikaLatest = sRows.filter((r) => r.latest.year === LATEST);
 const seikaPast = sRows.filter((r) => r.latest.year !== LATEST);
+// いまの計画期間の実施計画の成果指標（施策ごとに1つ）。報告で男女別などに分かれた成果指標は、カードの後ろに1回だけ出す
+const planKind = planOfYear(LATEST);
+const sPlan = seikaPlan(planKind, s.id);
+const planOne = sPlan && seikaLatest.length === 1 ? { plan: planKind, p: sPlan } : undefined;
+const sPlanSrc = sPlan && planSourceLink('jisshi', sPlan.source, sPlan.page);
 // 成果指標の県による説明。県は施策の成果指標をまとめて1つの説明を書いている（R7 の成果指標が2つ以上の施策は、どれも全部の指標が同じ説明）ので、
 // 最新の年度の指標の説明がどれも同じときは、カードの後ろに1回だけ出す（違うときはカードごと）
 // 報告に無くなった指標（畳んだ中）も、同じ年度の同じ説明ならまとめる
@@ -170,7 +177,13 @@ const rmShisaku = kankoOfPdcaShisaku(s);
   <section aria-labelledby="seika">
     <SecHead id="seika" class="anchor">成果指標</SecHead>
     <p class="small secondary lead">施策の成果は、計画どおりに出ている？ 県が決めた物差しごとに、ゴールまでどこまで来たかをグラフで確かめられます。</p>
-    {seikaLatest.map((g) => <SeikaCard g={g} says={!seikaSays} past={!pastSays} />)}
+    {seikaLatest.map((g) => <SeikaCard g={g} says={!seikaSays} past={!pastSays} plan={planOne} />)}
+    {sPlan && !planOne && seikaLatest.length > 1 && (
+      <div class="sticker plan-box">
+        <p class="small">{JISSHI_PLANS[planKind].name}では、上の{seikaLatest.length}つの成果指標を1つの成果指標として、目標値を決めています。</p>
+        <PlanTargets plan={planKind} targets={sPlan.targets} national={sPlan.national} refs={sPlan.refs} />
+      </div>
+    )}
     {seikaSays && <SeikaSays r={seikaSays} />}
     {pastSays && <SeikaPastSays rows={pastSays} year={LATEST} />}
     {seikaPast.length > 0 && (
@@ -277,12 +290,20 @@ const rmShisaku = kankoOfPdcaShisaku(s);
         );
       })}
     </ul>
+    {sPlanSrc && (
+      <p class="small">
+        成果指標の令和13年度までの目標値・全国の現状値: <ExtLink href={sPlanSrc.href}>{sPlanSrc.label}</ExtLink>。
+        {sPlan.transcribed && '中期実施計画のこのページは、県の PDF の文字を読み取れない形のため、このサイトでページの画像を読んで文字にしました。'}
+      </p>
+    )}
     {renamed.length > 0 && <p class="small">{renamed.map((x) => `成果指標「${x.name}」は、${formerText(x.fs)}という名前で載っています。`).join('')}同じ指標として<a href="/data/#kazoekata">年度をつないでいます</a>。</p>}
     {aliases.map((al) => <p class="small">{al.ys.map(yearLabel).join('・')}の報告書では、成果指標「{al.name}」は「{al.printed}」の名前で、同じ名前のほかの指標と並んで載っています。このサイトでは、{al.from}での名前で出しています。</p>)}
   </section>
 </Base>
 
 <style>
+  .plan-box { margin-top: 18px; padding: 12px 18px; }
+  .plan-box > p:first-child { margin: 0; }
   /* 頭の中の箱（styles/global.css の .head-box）に、判定のハンコ・4年間のスタンプと、細い線の下に判定のもと（成果指標・主な取組）。丸いハンコは施策の判定だけ */
   .head-meta > span { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .now-l { display: flex; align-items: center; gap: 16px; min-width: 0; }
