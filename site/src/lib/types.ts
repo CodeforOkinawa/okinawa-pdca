@@ -353,7 +353,24 @@ export type KihonHonbunRow =
   | (HonbunBase & { kind: 'p' | 'label'; text: string }) // 段落・見出しの付かない小見出し
   | (HonbunBase & { kind: 'fig' }); // 図（中身は読まない）
 
-// 個別計画などの報告書（kanko・ikkatsu・hyoka・kihon の sources.json）
+// ---------------------------------------------------------------- 実施計画の本文（jisshi/）
+
+// zenki.json・chuki.json の1行（scripts/extract_jisshi.py）。見出し・段落などは基本計画の本文と同じ形で、表が加わる。
+// transcribed は県の PDF の文字が読めず、ページの画像を読んで文字にしたもの
+export interface HonbunCell { text: string; cs?: number; rs?: number; group?: boolean; torikumi?: string }
+// table は種類（shuyou 主要指標・seika 成果指標・kyodo 協働の主体・torikumi 主な取組・other）。pages はページをまたいだ表のページ
+export interface HonbunTable extends HonbunBase {
+  kind: 'table';
+  table: 'shuyou' | 'seika' | 'kyodo' | 'torikumi' | 'other';
+  caption?: string;
+  head: HonbunCell[][];
+  body: HonbunCell[][];
+  shisaku?: string | null;
+  pages?: number[];
+}
+export type JisshiHonbunRow = (KihonHonbunRow | HonbunTable) & { transcribed?: boolean };
+
+// 個別計画などの報告書（kanko・ikkatsu・hyoka・kihon・jisshi の sources.json）。plan は実施計画の前期（zenki）・中期（chuki）
 export interface PlanSourceRow {
   id: string;
   file_url: string;
@@ -362,6 +379,7 @@ export interface PlanSourceRow {
   page_title: string;
   year?: number;
   kind?: string;
+  plan?: string;
 }
 
 // ---------------------------------------------------------------- 人が用意した参照データ（data/reference/）
@@ -435,4 +453,7 @@ export interface ExtractedFiles {
   'hyoka/sources': PlanSourceRow[];
   'kihon/honbun': KihonHonbunRow[];
   'kihon/sources': PlanSourceRow[];
+  'jisshi/zenki': JisshiHonbunRow[];
+  'jisshi/chuki': JisshiHonbunRow[];
+  'jisshi/sources': PlanSourceRow[];
 }

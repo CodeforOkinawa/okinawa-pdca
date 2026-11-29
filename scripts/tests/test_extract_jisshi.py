@@ -118,6 +118,22 @@ class BuilderTest(unittest.TestCase):
         ]))
         self.assertEqual([(b["kind"], b.get("text")) for b in out], [("label", "主な取組（アクティビティ）及び活動指標（アウトプット）")])
 
+    def test_kyodo_continued(self):
+        """協働の主体の表がページをまたぐと、次のページの頭の無い2列の表は続きとして1つの表にまとめる。"""
+        def cell(r, c, text, page):
+            return {"r": r, "c": c, "cs": 1, "rs": 1, "lines": [line(60, t, 200, page=page, right=400) for t in text.split("\n")], "top": 0}
+        b = Builder()
+        b.chapter = "2"
+        b.add(Table(15, 100, [[cell(0, 0, "協働主体名", 15), cell(0, 1, "期待される役割", 15)],
+                              [cell(1, 0, "県民", 15), cell(1, 1, "・環境保全活動への参加\n・緑化活動への参加", 15)]], 2), None)
+        b.add(Table(16, 60, [[cell(0, 0, "事業者", 16), cell(0, 1, "・３Ｒの実践", 16)],
+                             [cell(1, 0, "市町村", 16), cell(1, 1, "・環境教育の実施", 16)]], 2), None)
+        out = j.merge_continued(b.out)
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]["table"], "kyodo")
+        self.assertEqual(out[0]["pages"], [15, 16])
+        self.assertEqual([r[0]["text"] for r in out[0]["body"]], ["県民", "事業者", "市町村"])
+
     def test_shouraizou(self):
         """基本施策の札の前に、将来像が変わったら将来像の見出しを置く（名前は施策体系表から）。"""
         b = Builder()

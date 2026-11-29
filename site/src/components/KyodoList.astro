@@ -1,0 +1,27 @@
+---
+// 実施計画の「協働が期待される主体と役割」。主体ごとに、県の言葉のままの役割の箇条（lib/jisshi.ts）
+import type { Kyodo } from '../lib/jisshi.ts';
+
+interface Props { rows: Kyodo[] }
+const { rows } = Astro.props;
+---
+<dl class="ky">
+  {rows.map((r) => (
+    <div class="ky-row">
+      <dt>{r.who}</dt>
+      <dd><ul>{r.roles.map((x) => <li>{x}</li>)}</ul></dd>
+    </div>
+  ))}
+</dl>
+
+<style>
+  .ky { margin: 0; display: grid; }
+  .ky-row { display: grid; grid-template-columns: 10em minmax(0, 1fr); gap: 2px 16px; padding: 10px 0; border-top: 1.5px solid var(--grid); }
+  .ky-row:first-child { border-top: 0; padding-top: 4px; }
+  .ky-row:last-child { padding-bottom: 0; }
+  dt { font-weight: 700; }
+  dd { margin: 0; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin: 0 0 3px; }
+  @media (max-width: 640px) { .ky-row { grid-template-columns: minmax(0, 1fr); } }
+</style>
