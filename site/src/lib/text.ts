@@ -8,6 +8,8 @@ export const isBlankCell = (s: string | null | undefined) => !/[^\s\-－―—�
 export const isNumOnly = (raw: string | null | undefined) => /^[-△]?[\d,.]+$/.test((raw || '').normalize('NFKC'));
 // 報告書の表記に単位を付ける。数だけの欄にだけ付ける（「35件（R２年）」のように単位があるものはそのまま）。空なら —
 export const withUnit = (raw: string | null | undefined, unit?: string | null) => (raw && isNumOnly(raw) && unit ? `${raw}${unit}` : raw || '—');
+// 年度の表の1列に収まらない長い値（文で書いた基準値・複数の値を並べたもの）。成果指標・主要指標の表は、計画期間の列をまたいで出す
+export const isWideCell = (s: string) => s.length > 16;
 
 export function joinLines(text: string | null | undefined) {
   let out = '';

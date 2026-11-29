@@ -1,7 +1,7 @@
 // PDF から読んだ文章の整形（lib/text.js）
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { oneLine, isBlankCell, isNumOnly, withUnit, joinLines, sections, proseBlocks, firstSentence } from '../src/lib/text.ts';
+import { oneLine, isBlankCell, isNumOnly, withUnit, joinLines, sections, proseBlocks, firstSentence, isWideCell } from '../src/lib/text.ts';
 
 // 21字（joinLines は20字以下の行を見出しとみなして改行を残す）
 const LONG = 'あいうえおかきくけこさしすせそたちつてと、';
@@ -89,4 +89,10 @@ test('firstSentence: 最初の一文。頭の「・」と改行は除く', () =>
   assert.equal(firstSentence('・施策の\n方向です。次の文。'), '施策の方向です。');
   assert.equal(firstSentence('句点の無い文'), '句点の無い文');
   assert.equal(firstSentence(null), '');
+});
+
+test('isWideCell: 年度の表の1列に収まらない長い値', () => {
+  assert.equal(isWideCell('1,032万ｔ-CO₂'), false);
+  assert.equal(isWideCell('8,060億92百万円'), false);
+  assert.equal(isWideCell('沖縄島北部及び西表島の世界自然遺産登録（令和３年７月）'), true);
 });
