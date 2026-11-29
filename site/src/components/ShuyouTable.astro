@@ -1,7 +1,8 @@
 ---
 // 主要指標の部分1つの年度ごとの値の表（畳む）。道のりの図（SeikaChart）のすぐ下に置く「表で見る」。成果指標の表（SeikaTable）と同じ形で、
 // 図と同じ年度を列にして左から右へ並べる（計画期間ごとに3年。報告のある期間だけ）。行は 基準値 → 実績値 → 目標値 → 見通し → 出典。
-// 基準値・目標値は計画期間ごとの値なので、期間の3列をまたいで、図のスタートと同じく左に、ゴールと同じく右に寄せる（図と同じく、その期間の最後の報告の値）。
+// 基準値・目標値は計画期間ごとの値なので、基準値は期間の始まりの年度の列に（ほかの行の値とそろえる）、目標値は期間の3列をまたいで図のゴールと同じく右に寄せる
+// （図と同じく、その期間の最後の報告の値）。
 // 図があるときは、PC の幅で列を図の年度にそろえ（左の列は図の左の余白 --plot-l。scripts/charts.ts の drawSeika が入れる）、
 // 図の帯と同じく最新でない計画期間の列に地の色を敷き、期間の変わり目に縦の線を引く。図を描けない部分は、表を開いて出す
 import Chip from './Chip.astro';
@@ -32,7 +33,7 @@ const src = (y: number) => g.years[y] && sourceLink(g.years[y].source, g.years[y
         <tr><td></td>{cols.map((c, k) => <th scope="col" class:list={cell(k)}>{yearLabel(c.y)}</th>)}</tr>
       </thead>
       <tbody>
-        <tr><th scope="row">基準値</th>{periods.map((q) => <td colspan={q.ys.length} class:list={span(q, 'start')}>{q.r.b.text}{q.r.b.note && <span class="paren">{q.r.b.note}</span>}</td>)}</tr>
+        <tr><th scope="row">基準値</th>{cols.map((c, k) => (c.first ? <td class:list={cell(k, 'start')}>{c.p.r.b.text}{c.p.r.b.note && <span class="paren">{c.p.r.b.note}</span>}</td> : <td class:list={cell(k)}></td>))}</tr>
         <tr><th scope="row">実績値</th>{cols.map((c, k) => <td class:list={cell(k, c.rep?.a.value == null && 'text')}>{c.rep ? <><b>{c.rep.a.text}</b>{refText(c.rep.a.note) && <span class="paren">{refText(c.rep.a.note)}</span>}</> : '—'}</td>)}</tr>
         <tr><th scope="row">目標値</th>{periods.map((q) => <td colspan={q.ys.length} class:list={span(q, 'goal')}>{q.r.t.text}<span class="paren">{q.r.target_year}{q.r.t.note}</span></td>)}</tr>
         <tr><th scope="row">見通し</th>{cols.map((c, k) => {

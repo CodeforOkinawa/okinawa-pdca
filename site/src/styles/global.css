@@ -393,7 +393,6 @@ caption { text-align: left; font-size: 0.875rem; color: var(--ink-2); padding: 4
 .year-table .off { background: var(--bg); }
 .year-table td { white-space: nowrap; overflow-wrap: normal; min-width: 4.5em; }
 .year-table td:is(.text, .start, .goal) { white-space: normal; }
-.year-table td.start { text-align: left; }
 .year-table td.goal { text-align: right; }
 .year-table .paren { display: block; font-size: 0.8125rem; color: var(--ink-2); font-weight: 400; }
 /* 図があるとき（.aligned）は、列を図の年度にそろえる。左の列（col.lab）は図の左の余白（--plot-l。scripts/charts.ts が入れる）、右の 8px は図の右の余白。
@@ -402,7 +401,6 @@ caption { text-align: left; font-size: 0.875rem; color: var(--ink-2); padding: 4
   .year-table.aligned { table-layout: fixed; width: calc(100% - 8px); font-size: 0.8125rem; }
   .year-table.aligned col.lab { width: var(--plot-l, 60px); }
   .year-table.aligned :is(th, td) { min-width: 0; padding: 6px 4px; text-align: center; }
-  .year-table.aligned td.start { text-align: left; padding-left: 8px; }
   .year-table.aligned td.goal { text-align: right; padding-right: 8px; }
   .year-table.aligned th[scope="row"] { text-align: left; padding-left: 0; }
   .year-table.aligned thead th { font-family: var(--font-num); font-size: 12px; }
