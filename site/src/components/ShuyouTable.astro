@@ -6,7 +6,7 @@
 // 図の帯と同じく最新でない計画期間の列に地の色を敷き、期間の変わり目に縦の線を引く。図を描けない部分は、表を開いて出す
 import Chip from './Chip.astro';
 import ExtLink from './ExtLink.astro';
-import { LATEST, PLAN_PERIODS, yearLabel, refText, toneOfJudgement, judgesOf, joinCell, sourceLink, type ShuyouGroup, type ShuyouPart } from '../lib/data.ts';
+import { PLAN_PERIODS, yearLabel, refText, toneOfJudgement, judgesOf, joinCell, sourceLink, type ShuyouGroup, type ShuyouPart } from '../lib/data.ts';
 
 interface Props { g: ShuyouGroup; part: ShuyouPart }
 const { g, part: p } = Astro.props;
@@ -29,7 +29,7 @@ const src = (y: number) => g.years[y] && sourceLink(g.years[y].source, g.years[y
       <caption class="sr-only">{p.name}の年度ごとの値{periods.length > 1 && '（R6までは前期、R7からは中期の実施計画）'}</caption>
       <colgroup><col class="lab" /><col span={cols.length} /></colgroup>
       <thead>
-        <tr><td></td>{cols.map((c, k) => <th scope="col" class:list={cell(k)}>{yearLabel(c.y)}{!c.rep && c.y > LATEST && <small class="secondary">これから</small>}</th>)}</tr>
+        <tr><td></td>{cols.map((c, k) => <th scope="col" class:list={cell(k)}>{yearLabel(c.y)}</th>)}</tr>
       </thead>
       <tbody>
         <tr><th scope="row">基準値</th>{periods.map((q) => <td colspan={q.ys.length} class:list={span(q, 'start')}>{q.r.b.text}{q.r.b.note && <span class="paren">{q.r.b.note}</span>}</td>)}</tr>
