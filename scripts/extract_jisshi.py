@@ -34,6 +34,7 @@ import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import SimpleNamespace
 
 import pdfplumber
 
@@ -261,8 +262,24 @@ def read_page(page, pno: int) -> PageItems:
         cx, cy = (w["x0"] + w["x1"]) / 2, (w["top"] + w["bottom"]) / 2
         return b[0] <= cx <= b[2] and b[1] <= cy <= b[3]
 
-    tables = [t for t in page.find_tables({"explicit_vertical_lines": v, "explicit_horizontal_lines": h})
+    settings = {"explicit_vertical_lines": v, "explicit_horizontal_lines": h}
+    tables = [t for t in page.find_tables(settings)
               if t.bbox[2] - t.bbox[0] > 150 and t.bbox[3] - t.bbox[1] > 12 and not (kousei and t.bbox[1] >= kousei["top"] - 2)]
+    # 主要指標の表は、すぐ下のグラフの細かい縦線が、罫線の位置をまとめる幅（既定 3pt）の中で鎖のようにつながり、
+    # 表の縦の罫線までまとめられて列が消えることがある。その表の行だけ、罫線の二重の縁（0.6pt）が収まる 1pt で読み直す
+    # （同じ枠の下に続く、考え方の文やグラフの横いっぱいの枠は、そのままの読み方にする）
+    shuyou_head = [w for w in words if w["text"] == "主要指標名"]
+    if shuyou_head:
+        fine = page.find_tables({**settings, "snap_tolerance": 1})
+        for i, t in enumerate(tables):
+            head = next((w for w in shuyou_head if center_in(w, t.bbox)), None)
+            f = head and next((f for f in fine if abs(f.bbox[1] - t.bbox[1]) < 2 and abs(f.bbox[0] - t.bbox[0]) < 2), None)
+            if not f:
+                continue
+            # 主要指標の行の下の、横いっぱいの枠から下は、もとの枠
+            full = [c[1] for c in f.cells if c[1] > head["bottom"] and c[0] - f.bbox[0] < 2 and f.bbox[2] - c[2] < 2]
+            cut = min(full, default=f.bbox[3])
+            tables[i] = SimpleNamespace(bbox=t.bbox, cells=[c for c in f.cells if c[1] < cut - 1] + [c for c in t.cells if c[1] >= cut - 3])
     for t in tables:
         # 中身のある所より右の空の枠（ページの右の端の灰色の矢印の飾り）は表に入れない
         filled = [c for c in t.cells if any(center_in(w, c) for w in words)]
@@ -394,7 +411,9 @@ def shape_table(t: Table, prev_table: dict | None, shisaku: str | None, caption:
         return {"table": "seika", "caption": caption or "", "head": [[cell_out(c, True) for c in rows[0]]],
                 "body": [[cell_out(c) for c in r] for r in body], "_after": after}
     if first.startswith("主要指標名"):
-        return {"table": "shuyou", "head": [[cell_out(c, True) for c in t.rows[0]]], "body": [[cell_out(c) for c in r] for r in t.rows[1:]]}
+        # 表の下のグラフの枠が、空の行として付いてくることがある
+        body = [r for r in t.rows[1:] if any(cell_text(c["lines"], False) for c in r)]
+        return {"table": "shuyou", "head": [[cell_out(c, True) for c in t.rows[0]]], "body": [[cell_out(c) for c in r] for r in body]}
     if first.startswith("協働主体名"):
         return {"table": "kyodo", "head": [[cell_out(c, True) for c in t.rows[0]]], "body": kyodo_body(t.rows[1:])}
     if prev_table and prev_table["table"] == "kyodo" and t.ncols == 2:
@@ -795,6 +814,10 @@ def check(blocks: list[dict], names: dict[str, set[str]], toc: list[tuple[str, i
             cur, kinds = (b.get("pdca") if b.get("level") == 5 else None), set()
         elif b["kind"] == "table":
             kinds.add(b["table"])
+    # 主要指標の表は、どの行も6列（名前・基準値・目標値か現状値・R9 と R13 の目標値・全国の現状）
+    for b in blocks:
+        if b["kind"] == "table" and b["table"] == "shuyou" and any(len(r) != 6 for r in b["head"] + b["body"]):
+            errors.append(f"主要指標の表の列の数が合わない: p.{b['page']} {[c['text'] for c in b['head'][0]]}")
     # 基本施策ごとに、協働の主体の表が1つあり、どの行も主体と役割の2つのセル
     kyodo: dict[str, list[dict]] = defaultdict(list)
     kihon = None

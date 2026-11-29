@@ -1,0 +1,25 @@
+---
+// 実施計画の表の後ろの、県が指標と目標値を決めた考え方（畳む。中は県の吹き出し）。主要指標のカード（ShuyouCard）と、
+// 2つの指標を1つの考え方で書いた基本施策ではカードの後ろに置く
+import Says from './Says.astro';
+import { JISSHI_PLANS, type JisshiPlan, type PlanText } from '../lib/jisshi.ts';
+
+interface Props { plan: JisshiPlan; text: PlanText[]; summary?: string }
+const { plan, text, summary = '指標と目標値を決めた考え方' } = Astro.props;
+const P = JISSHI_PLANS[plan];
+---
+{text.length > 0 && (
+  <details class="reason">
+    <summary>{summary}（{P.name}）</summary>
+    <Says label={`${P.name}（${P.period}）から`}>
+      {text.map((t) => (t.kind === 'label' ? <h4>{t.text.replace(/^【(.+)】$/, '$1')}</h4> : <p class="prose small">{t.text}</p>))}
+    </Says>
+  </details>
+)}
+
+<style>
+  .reason { margin-top: 12px; }
+  h4 { margin: 0.8em 0 0.2em; font-size: 0.9375rem; }
+  h4:first-child { margin-top: 0; }
+  p { margin: 0 0 0.5em; }
+</style>

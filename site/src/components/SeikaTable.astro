@@ -1,13 +1,13 @@
 ---
 // 成果指標1つの年度ごとの値の表（畳む）。道のりの図（SeikaRoute）の「表で見る」。
 // 取組のページの活動指標の表と同じく、図と同じ年度を列にして左から右へ並べる（計画期間ごとに3年。この先の年度は計画値だけ）。
-// 行は 基準値 → 計画値 → 実績値 → 達成率 → 目標値 → 見通し。基準値・目標値は計画期間ごとの値なので、期間の3列をまたいで、
-// 図のスタートと同じく左に、ゴールと同じく右に寄せる。計画値・基準値・目標値は、図と同じく計画期間の最後の報告の値。
+// 行は 基準値 → 計画値 → 実績値 → 達成率 → 目標値 → 見通し。基準値・目標値は計画期間ごとの値なので、基準値は期間の始まりの年度の列に
+// （ほかの行の値とそろえる。1列に収まらない長い値は期間の3列をまたいで左に寄せる）、目標値は期間の3列をまたいで図のゴールと同じく右に寄せる。計画値・基準値・目標値は、図と同じく計画期間の最後の報告の値。
 // 図があるときは（open でないとき）、PC の幅で列を図の年度にそろえ（左の列は図の左の余白 --plot-l。scripts/charts.ts の drawSeika が入れる）、
 // 図の帯と同じく最新でない計画期間の列に地の色を敷き、期間の変わり目に縦の線を引く。
 // open は図を描けない指標（目標が「〜との差の縮小」など）で、表を開いて出すとき
-import { isBlankCell } from '../lib/text.ts';
-import { LATEST, PLAN_PERIODS, yearLabel, planIndex, withUnit, refText, type SeikaGroup } from '../lib/data.ts';
+import { isBlankCell, isWideCell } from '../lib/text.ts';
+import { PLAN_PERIODS, yearLabel, planIndex, withUnit, refText, type SeikaGroup } from '../lib/data.ts';
 
 interface Props { g: SeikaGroup; open?: boolean }
 const { g, open = false } = Astro.props;
@@ -32,10 +32,16 @@ const rateOf = (r: (typeof cols)[number]['rep']) => (r ? (r.rate != null ? `${r.
       <caption class="sr-only">{g.name}の年度ごとの値{periods.length > 1 && '（R6までは前期、R7からは中期の実施計画）'}</caption>
       <colgroup><col class="lab" /><col span={cols.length} /></colgroup>
       <thead>
-        <tr><td></td>{cols.map((c, k) => <th scope="col" class:list={cell(k)}>{yearLabel(c.y)}{!c.rep && c.y > LATEST && <small class="secondary">これから</small>}</th>)}</tr>
+        <tr><td></td>{cols.map((c, k) => <th scope="col" class:list={cell(k)}>{yearLabel(c.y)}</th>)}</tr>
       </thead>
       <tbody>
-        <tr><th scope="row">基準値</th>{periods.map((p) => <td colspan={p.ys.length} class:list={span(p, 'start')}>{withUnit(p.r.base_raw, unit)}{p.r.base_fix && <span class="paren">部局の検証票の値</span>}</td>)}</tr>
+        <tr><th scope="row">基準値</th>{periods.map((p) => {
+          const v = <>{withUnit(p.r.base_raw, unit)}{p.r.base_fix && <span class="paren">部局の検証票の値</span>}</>;
+          const k = cols.findIndex((c) => c.p === p);
+          return isWideCell(withUnit(p.r.base_raw, unit))
+            ? <td colspan={p.ys.length} class:list={span(p, 'start')}>{v}</td>
+            : <><td class:list={cell(k)}>{v}</td>{p.ys.slice(1).map((_, i) => <td class:list={cell(k + i + 1)}></td>)}</>;
+        })}</tr>
         <tr><th scope="row">計画値</th>{cols.map((c, k) => <td class:list={cell(k)}>{planOf(c.p, c.y)}</td>)}</tr>
         <tr><th scope="row">実績値</th>{cols.map((c, k) => <td class:list={cell(k)}>{c.rep ? <><b>{withUnit(c.rep.actual_raw, unit)}</b>{refText(c.rep.actual_ref_year) && <span class="paren">{refText(c.rep.actual_ref_year)}</span>}</> : '—'}</td>)}</tr>
         <tr><th scope="row">達成率</th>{cols.map((c, k) => <td class:list={cell(k)}>{rateOf(c.rep)}</td>)}</tr>

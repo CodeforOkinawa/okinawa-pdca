@@ -1,20 +1,23 @@
 ---
 // 成果指標1つ（施策ページ）。①名前と達成率の札・シェアのボタン ②スタート → いま → ゴールの値（1行。将来像のページの主要指標と同じ形） ③道のりの図と「表で見る」
 // ④県の説明（吹き出し。says={false} のときは出さない。施策のどの成果指標も同じ説明のときは、施策のページがカードの後ろに1回だけ出す）と、前の年度の説明（畳む。past={false} のときは出さない）
-// ⑤観光ロードマップの同じ指標。図はスタート・いま・ゴールの位置を見せるので、値は箱にせず1行にまとめる。
+// ⑤実施計画にある、報告に無い物差し（R13 までの目標値・挑戦的な目標・全国の現状値など。plan。施策の成果指標が報告で複数に分かれているときは、施策のページがカードの後ろに1回だけ出す）
+// ⑥観光ロードマップの同じ指標。図はスタート・いま・ゴールの位置を見せるので、値は箱にせず1行にまとめる。
 // その年度の計画値と県の見通しは、図と表に任せる。「計画値にまだ届いていません」の文は、札にマウスを乗せると出し、読み上げでは読む。
 // カードの id（g.anchor）は、成果指標の一覧・指標のマップ・計画の目次・シェア用のページから飛ぶ先
 import Icon from './Icon.astro';
 import SeikaRoute from './SeikaRoute.astro';
 import RouteVals from './RouteVals.astro';
 import SeikaSays from './SeikaSays.astro';
+import PlanTargets from './PlanTargets.astro';
 import SeikaPastSays from './SeikaPastSays.astro';
 import ShareMenu from './ShareMenu.astro';
 import { LATEST, yearLabel, sectionHref, withUnit, refText, seikaVerdict, seikaPastSays, type SeikaGroupOfShisaku } from '../lib/data.ts';
 import { KANKO, RM_LATEST, kankoOfSeika } from '../lib/plans.ts';
+import type { JisshiPlan, SeikaPlan } from '../lib/jisshi.ts';
 
-interface Props { g: SeikaGroupOfShisaku; says?: boolean; past?: boolean }
-const { g, says = true, past = true } = Astro.props;
+interface Props { g: SeikaGroupOfShisaku; says?: boolean; past?: boolean; plan?: { plan: JisshiPlan; p: SeikaPlan } }
+const { g, says = true, past = true, plan } = Astro.props;
 const x = g.latest;
 const u = x.unit;
 const verdict = seikaVerdict(x);
@@ -42,6 +45,7 @@ const rm = kankoOfSeika(g.href);
   <p class="small secondary meta">担当: {sectionHref(x.dept) ? <a class="sub-link" href={sectionHref(x.dept)}>{x.dept}</a> : (x.dept || '—')}</p>
   <RouteVals vals={vals} />
   <SeikaRoute g={g} />
+  {plan && <PlanTargets plan={plan.plan} targets={plan.p.targets} national={plan.p.national} refs={plan.p.refs} />}
   {says && x.explanation && <SeikaSays r={x} />}
   {past && <SeikaPastSays rows={seikaPastSays(g)} year={x.year} />}
   {rm.length > 0 && (

@@ -20,6 +20,7 @@ import Says from '../../components/Says.astro';
 import HonbunLink from '../../components/HonbunLink.astro';
 import SecHead from '../../components/SecHead.astro';
 import KyodoList from '../../components/KyodoList.astro';
+import PlanReason from '../../components/PlanReason.astro';
 import { oneLine } from '../../lib/text.ts';
 import { HYOKA, KANKO, hyokaOf, planSourceLink, kankoOfPdcaShisaku } from '../../lib/plans.ts';
 import { kihonMeta } from '../../lib/describe.ts';
@@ -29,7 +30,7 @@ import {
   getShisakuList, getShuyouGroups, getShuyouStatus, sourceLink, planParents, formerText, countStatuses,
 } from '../../lib/data.ts';
 import { honbunHrefOf } from '../../lib/honbun.ts';
-import { JISSHI_PLANS, kyodoOf, kyodoSourceLink, sameKyodo } from '../../lib/jisshi.ts';
+import { JISSHI_PLANS, kyodoOf, kyodoSourceLink, sameKyodo, shuyouPlanTable, planOfYear } from '../../lib/jisshi.ts';
 
 // URL は lib/routes.ts で決める（docs/site.md の 8章）
 export const getStaticPaths = ROUTES['kihon/[id]'];
@@ -75,6 +76,9 @@ const zenkiSame = Boolean(kyodo && kyodoZenki && sameKyodo(kyodo, kyodoZenki));
 const kyodoSrc = kyodo && kyodoSourceLink(kyodo);
 const kyodoZenkiSrc = kyodoZenki && kyodoSourceLink(kyodoZenki);
 const { chuki: CHUKI, zenki: ZENKI } = JISSHI_PLANS;
+// いまの計画期間の実施計画の主要指標の表（R13 の目標値・全国の現状・考え方はカードに出す。表の指標が2つなら考え方はカードの後ろ）
+const shuyouPlan = shuyouPlanTable(planOfYear(LATEST), k.id);
+const shuyouPlanSrc = shuyouPlan && planSourceLink('jisshi', shuyouPlan.source, shuyouPlan.page);
 ---
 <Base {...kihonMeta(k.name, kihonHead(k.id))} ogType="article">
   <Hierarchy items={planParents({ kihon: k.id })} page={k.name} />
@@ -123,6 +127,7 @@ const { chuki: CHUKI, zenki: ZENKI } = JISSHI_PLANS;
       </details>
     )}
     {h?.shuyou && saysTo.length !== 1 && <ShuyouSays text={h.shuyou} />}
+    {shuyouPlan && shuyouPlan.rows.length > 1 && <PlanReason plan={planOfYear(LATEST)} text={shuyouPlan.reason} summary={`${shuyouPlan.rows.map((r) => r.name).join('・')}を決めた考え方`} />}
     {shuyou.length > 0 && <p class="small secondary">主要指標は、計画期間の最後のゴール（目標値）だけが決められていて、成果指標のような年度ごとの計画値はありません。</p>}
     <p class="small">ほかの基本施策の主要指標は、<a href="/future/">5つの将来像</a>のページでまとめて見られます。</p>
   </section>
@@ -202,6 +207,12 @@ const { chuki: CHUKI, zenki: ZENKI } = JISSHI_PLANS;
     {honbun && <p class="small">この基本施策を決めた計画の文章: <a href={honbun}>新・沖縄21世紀ビジョン基本計画の本文（第4章 {k.code}）</a></p>}
     {src && <p class="small">{yearLong(LATEST)}: <ExtLink href={src.href}>総括報告書（{src.label}）</ExtLink>。主要指標の出典は、主要指標の「表で見る」の表にあります。</p>}
     {hSrc && <p class="small">県によるふりかえり（令和4〜6年度）: <ExtLink href={hSrc.href}>{hSrc.label.replace(/ \d+ページ$/, '')} {h.page}〜{h.page_end}ページ</ExtLink></p>}
+    {shuyouPlanSrc && (
+      <p class="small">
+        主要指標の令和13年度までの目標値・全国の現状・決めた考え方: <ExtLink href={shuyouPlanSrc.href}>{shuyouPlanSrc.label}</ExtLink>。
+        {shuyouPlan.transcribed && '中期実施計画のこのページは、県の PDF の文字を読み取れない形のため、このサイトでページの画像を読んで文字にしました。'}
+      </p>
+    )}
     {kyodoSrc && (
       <p class="small">
         協働が期待される主体と役割: <ExtLink href={kyodoSrc.href}>{kyodoSrc.label}</ExtLink>

@@ -385,7 +385,7 @@ th { font-weight: 700; color: var(--ink-2); white-space: nowrap; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 caption { text-align: left; font-size: 0.875rem; color: var(--ink-2); padding: 4px 0; }
 /* 年度を列にした表（成果指標・主要指標のカード、取組のページの活動指標）。計画期間の変わり目（.sep）に縦の線を引き、最新でない計画期間の列（.off）に図の帯と同じ地の色を敷く。
-   数の値は折り返さない（ページ全体の overflow-wrap: anywhere で「1,80」「0kW」のように割れるため）。文の欄（.text）と基準値・目標値（.start・.goal）は折り返す。
+   数の値は折り返さない（ページ全体の overflow-wrap: anywhere で「1,80」「0kW」のように割れるため）。文の欄（.text）と、期間の列をまたぐ長い基準値（.start）・目標値（.goal）は折り返す。
    かっこの中（累計・内訳・何年度の値か）は下の行に小さく出す */
 .year-table thead th { vertical-align: bottom; }
 .year-table thead small { display: block; font-family: var(--font); font-size: 0.6875rem; font-weight: 400; }
