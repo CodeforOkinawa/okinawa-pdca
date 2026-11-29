@@ -1,5 +1,5 @@
 ---
-// 基本施策1つのページ。施策のページと同じ並び: 頭（目指す姿）→ 目次 → 主要指標 → 施策 → 主な取組の進捗 → 県のふりかえり → シェア → 出典
+// 基本施策1つのページ。施策のページと同じ並び: 頭（目指す姿）→ 目次 → 主要指標 → 施策 → 主な取組の進捗 → 県のふりかえり → 協働が期待される主体と役割 → シェア → 出典
 import type { InferGetStaticPropsType } from 'astro';
 import { ROUTES } from '../../lib/routes.ts';
 import Base from '../../layouts/Base.astro';
@@ -19,6 +19,7 @@ import Toc from '../../components/Toc.astro';
 import Says from '../../components/Says.astro';
 import HonbunLink from '../../components/HonbunLink.astro';
 import SecHead from '../../components/SecHead.astro';
+import KyodoList from '../../components/KyodoList.astro';
 import { oneLine } from '../../lib/text.ts';
 import { HYOKA, KANKO, hyokaOf, planSourceLink, kankoOfPdcaShisaku } from '../../lib/plans.ts';
 import { kihonMeta } from '../../lib/describe.ts';
@@ -28,6 +29,7 @@ import {
   getShisakuList, getShuyouGroups, getShuyouStatus, sourceLink, planParents, formerText, countStatuses,
 } from '../../lib/data.ts';
 import { honbunHrefOf } from '../../lib/honbun.ts';
+import { JISSHI_PLANS, kyodoOf, kyodoSourceLink, sameKyodo } from '../../lib/jisshi.ts';
 
 // URL は lib/routes.ts で決める（docs/site.md の 8章）
 export const getStaticPaths = ROUTES['kihon/[id]'];
@@ -66,6 +68,13 @@ const saysTo = h?.shuyou ? shuyou.filter((r) => r.years[2024]) : [];
 const saysOf = (row: (typeof shuyou)[number]) => (saysTo.length === 1 && saysTo[0] === row ? h?.shuyou : undefined);
 // この基本施策の取組が観光ロードマップでも評価されている施策の数
 const rmCount = new Set(shisaku.flatMap((s) => kankoOfPdcaShisaku(s).map((r) => r.id))).size;
+// 実施計画の協働が期待される主体と役割（沖縄県PDCA の報告には無い）。いまの中期を出し、前期は中期と違うときだけ畳んで並べる
+const kyodo = kyodoOf('chuki', k.id);
+const kyodoZenki = kyodoOf('zenki', k.id);
+const zenkiSame = Boolean(kyodo && kyodoZenki && sameKyodo(kyodo, kyodoZenki));
+const kyodoSrc = kyodo && kyodoSourceLink(kyodo);
+const kyodoZenkiSrc = kyodoZenki && kyodoSourceLink(kyodoZenki);
+const { chuki: CHUKI, zenki: ZENKI } = JISSHI_PLANS;
 ---
 <Base {...kihonMeta(k.name, kihonHead(k.id))} ogType="article">
   <Hierarchy items={planParents({ kihon: k.id })} page={k.name} />
@@ -96,6 +105,7 @@ const rmCount = new Set(shisaku.flatMap((s) => kankoOfPdcaShisaku(s).map((r) => 
       { href: '#list', label: '施策' },
       { href: '#progress', label: '取組の進捗' },
       h && { href: '#hyoka', label: '県のふりかえり' },
+      kyodo && { href: '#kyodo', label: '協働' },
       { href: '#source', label: '出典' },
     ]}
     head={{ kind: '基本施策', title: k.name }}
@@ -164,6 +174,26 @@ const rmCount = new Set(shisaku.flatMap((s) => kankoOfPdcaShisaku(s).map((r) => 
     </section>
   )}
 
+  {kyodo && (
+    <section aria-labelledby="kyodo">
+      <SecHead id="kyodo" class="anchor">協働が期待される主体と役割</SecHead>
+      <p class="small secondary lead">この基本施策を県と一緒に進める県民・団体・事業者・市町村などに、県が<Term word="実施計画" />で期待している役割です。</p>
+      <Says class="voice" label={`${CHUKI.name}（${CHUKI.period}）から`}>
+        <KyodoList rows={kyodo.rows} />
+      </Says>
+      {kyodoZenki && (zenkiSame ? (
+        <p class="small secondary">{ZENKI.name}（{ZENKI.period}）も同じ内容です。</p>
+      ) : (
+        <details class="past">
+          <summary>{ZENKI.name}（{ZENKI.period}）の協働が期待される主体と役割</summary>
+          <Says class="voice" label={`${ZENKI.name}（${ZENKI.period}）から`}>
+            <KyodoList rows={kyodoZenki.rows} />
+          </Says>
+        </details>
+      ))}
+    </section>
+  )}
+
   <ShareBox kind="基本施策" name={k.name} />
 
   <section aria-labelledby="source">
@@ -172,6 +202,13 @@ const rmCount = new Set(shisaku.flatMap((s) => kankoOfPdcaShisaku(s).map((r) => 
     {honbun && <p class="small">この基本施策を決めた計画の文章: <a href={honbun}>新・沖縄21世紀ビジョン基本計画の本文（第4章 {k.code}）</a></p>}
     {src && <p class="small">{yearLong(LATEST)}: <ExtLink href={src.href}>総括報告書（{src.label}）</ExtLink>。主要指標の出典は、主要指標の「表で見る」の表にあります。</p>}
     {hSrc && <p class="small">県によるふりかえり（令和4〜6年度）: <ExtLink href={hSrc.href}>{hSrc.label.replace(/ \d+ページ$/, '')} {h.page}〜{h.page_end}ページ</ExtLink></p>}
+    {kyodoSrc && (
+      <p class="small">
+        協働が期待される主体と役割: <ExtLink href={kyodoSrc.href}>{kyodoSrc.label}</ExtLink>
+        {kyodoZenkiSrc && <>、<ExtLink href={kyodoZenkiSrc.href}>{kyodoZenkiSrc.label}</ExtLink></>}。
+        {kyodo.transcribed && '中期実施計画のこのページは、県の PDF の文字を読み取れない形のため、このサイトでページの画像を読んで文字にしました。'}
+      </p>
+    )}
     {renamed.length > 0 && <p class="small">{renamed.map((x) => `主要指標「${x.name}」は、${formerText(x.fs)}という名前で載っています。`).join('')}同じ指標として<a href="/data/#kazoekata">年度をつないでいます</a>。</p>}
   </section>
 </Base>

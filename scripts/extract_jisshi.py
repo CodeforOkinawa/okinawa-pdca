@@ -364,7 +364,7 @@ def cell_out(c: dict, head: bool = False) -> dict:
 
 
 def shape_table(t: Table, prev_table: dict | None, shisaku: str | None, caption: str | None = None) -> dict | None:
-    """表の種類を見分けて、出力の形にする。前のページから続く主な取組の表は continued を付ける。"""
+    """表の種類を見分けて、出力の形にする。前のページから続く主な取組・協働の主体の表は continued を付ける。"""
     texts = [nfkc(cell_text(c["lines"], True)) for row in t.rows for c in row]
     first = texts[0] if texts else ""
     if any("主な取組" in x for x in texts[:4]) and any("実施主体" in x.replace(" ", "") for x in texts[:6]):
@@ -396,13 +396,18 @@ def shape_table(t: Table, prev_table: dict | None, shisaku: str | None, caption:
     if first.startswith("主要指標名"):
         return {"table": "shuyou", "head": [[cell_out(c, True) for c in t.rows[0]]], "body": [[cell_out(c) for c in r] for r in t.rows[1:]]}
     if first.startswith("協働主体名"):
-        return {"table": "kyodo", "head": [[cell_out(c, True) for c in t.rows[0]]],
-                "body": [[{"text": cell_text(r[0]["lines"], True)}, *[cell_out(c) for c in r[1:]]] for r in t.rows[1:]]}
+        return {"table": "kyodo", "head": [[cell_out(c, True) for c in t.rows[0]]], "body": kyodo_body(t.rows[1:])}
+    if prev_table and prev_table["table"] == "kyodo" and t.ncols == 2:
+        return {"table": "kyodo", "head": [], "body": kyodo_body(t.rows), "continued": True}
     if prev_table and prev_table["table"] == "torikumi" and t.ncols == max(sum(c.get("cs", 1) for c in r) for r in prev_table["body"]):
         return {"table": "torikumi", "head": [], "body": torikumi_body(t.rows, t.ncols), "continued": True, "shisaku": shisaku}
     if first in ("No.", "No", "【実施計画】"):
         return {"table": "other", "head": [[cell_out(c, True) for c in t.rows[0]]], "body": [[cell_out(c) for c in r] for r in t.rows[1:]]}
     return {"table": "other", "head": [], "body": [[cell_out(c) for c in r] for r in t.rows]}
+
+
+def kyodo_body(rows: list[list[dict]]) -> list[list[dict]]:
+    return [[{"text": cell_text(r[0]["lines"], True)}, *[cell_out(c) for c in r[1:]]] for r in rows]
 
 
 def torikumi_body(rows: list[list[dict]], ncols: int) -> list[list[dict]]:
@@ -718,7 +723,7 @@ def add_transcribed(bld: Builder, page: int, blocks: list[dict]) -> None:
 # ---------------------------------------------------------------- まとめと確かめ
 
 def merge_continued(blocks: list[dict]) -> list[dict]:
-    """ページをまたいだ主な取組の表を1つにする（続きの行を前の表の body に足す）。"""
+    """ページをまたいだ主な取組・協働の主体の表を1つにする（続きの行を前の表の body に足す）。"""
     out: list[dict] = []
     for b in blocks:
         if b["kind"] == "table" and b.get("continued"):
@@ -790,6 +795,20 @@ def check(blocks: list[dict], names: dict[str, set[str]], toc: list[tuple[str, i
             cur, kinds = (b.get("pdca") if b.get("level") == 5 else None), set()
         elif b["kind"] == "table":
             kinds.add(b["table"])
+    # 基本施策ごとに、協働の主体の表が1つあり、どの行も主体と役割の2つのセル
+    kyodo: dict[str, list[dict]] = defaultdict(list)
+    kihon = None
+    for b in blocks:
+        if b["kind"] == "h" and b["level"] <= 3:
+            kihon = b.get("pdca") if b["level"] == 3 else None
+        elif b["kind"] == "table" and b["table"] == "kyodo":
+            kyodo[kihon or "?"].append(b)
+            if any(len(r) != 2 or not all(c["text"] for c in r) for r in b["body"]):
+                errors.append(f"協働の主体の表の行が主体と役割でない: p.{b['page']}")
+    for pid in [b["pdca"] for b in heads.values() if b["level"] == 3]:
+        if len(kyodo.pop(pid, [])) != 1:
+            errors.append(f"基本施策に協働の主体の表が1つでない: {pid}")
+    errors += [f"協働の主体の表が基本施策の外にある: {pid}" for pid in kyodo]
     # 主な取組の表の行は、3行（または「○」の1行）の組
     for b in blocks:
         if b["kind"] == "table" and b["table"] == "torikumi":
