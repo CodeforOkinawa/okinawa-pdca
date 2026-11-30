@@ -41,7 +41,7 @@
 1. clone して（すでにあれば pull して）、元の PC と同じコミットにする。
 
    ```sh
-   git clone https://github.com/saboyutaka/okinawa-pdca.git
+   git clone https://github.com/CodeforOkinawa/okinawa-pdca.git
    cd okinawa-pdca
    git log -1 --oneline   # 元の PC の git log -1 と同じか
    ```

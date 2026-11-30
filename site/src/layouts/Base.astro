@@ -7,6 +7,7 @@ import { OG_IMAGE, absUrl, websiteLd } from '../lib/seo.ts';
 import { scriptJson } from '../lib/html.ts';
 import { ERA_JS_PATH } from '../lib/era.ts';
 import { CARD_SIZE, cardMeta } from '../lib/card.ts';
+import { GITHUB_ICON } from '../lib/share-icons.ts';
 import MenuButton from '../components/MenuButton.astro';
 import ViewToggles from '../components/ViewToggles.astro';
 // 数字のフォント。styles/global.css の @font-face と同じファイル（/_astro/ にハッシュ付きの名前で書き出す。astro.config.ts の assetsInlineLimit）
@@ -228,14 +229,20 @@ for (const code of [THEME_INIT, NAV_SCROLL, HEAD_SCROLL, SPECULATION_RULES, ...(
     <script is:inline set:html={HEAD_SCROLL}></script>
     <footer class="site-footer">
       <div class="wrap">
-        {/* ナビに無いページへのリンクと、年の書き方・配色のボタン（サイドメニューにもある）、作り手の1行（著作権の表示の代わりに、いちばん下に小さく） */}
+        {/* ナビに無いページへのリンクと、年の書き方・配色のボタン（サイドメニューにもある）、作り手の1行（著作権の表示の代わりに、いちばん下に小さく）とソースコードの GitHub へのリンク */}
         <div class="foot-row">
           <ul class="foot-links">
             {MORE.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
           </ul>
           <div class="foot-toggles"><ViewToggles /></div>
         </div>
-        <p class="foot-by">このサイトは、<a href="/about/#code-for-okinawa">{PROJECT.org}</a> の<a href="/about/#civictech">シビックテック</a>の取り組みとして作っています。</p>
+        <div class="foot-by">
+          <a class="foot-gh" href={PROJECT.repo} target="_blank" rel="noopener" aria-describedby="newtab-note">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d={GITHUB_ICON} /></svg>
+            <span class="sr-only">このサイトのソースコード（GitHub）</span>
+          </a>
+          <p>このサイトは、<a href="/about/#code-for-okinawa">{PROJECT.org}</a> の<a href="/about/#civictech">シビックテック</a>の取り組みとして作っています。</p>
+        </div>
       </div>
     </footer>
     {/* サイドメニュー（scripts/menu.ts）。長いページでも、ヘッダーとフッターまで戻らずに、ナビ・ナビに無いページ・表示の切り替えに届くようにする。
