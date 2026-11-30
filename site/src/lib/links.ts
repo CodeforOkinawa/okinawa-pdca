@@ -30,7 +30,7 @@ export const PROJECT = {
   org: 'Code for Okinawa',
   orgUrl: 'https://code4okinawa.org/',
   orgGithub: 'https://github.com/CodeforOkinawa',
-  repo: 'https://github.com/saboyutaka/okinawa-pdca', // このサイトのソースコード（/about/ のライセンスの節）
+  repo: 'https://github.com/CodeforOkinawa/okinawa-pdca', // このサイトのソースコード（/about/ のライセンスの節）
   brigades: 'https://www.code4japan.org/brigade', // Code for Japan のブリゲード（地域のコミュニティ）の一覧
   maintainerName: '立花 豊',
   maintainer: 'saboyutaka',

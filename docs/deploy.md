@@ -15,7 +15,7 @@
 
 ## 2. Workers Builds の設定
 
-ダッシュボードの「Workers & Pages」→「Create application」→「Import a repository」で `saboyutaka/okinawa-pdca` を選び、次のように設定する:
+ダッシュボードの「Workers & Pages」→「Create application」→「Import a repository」で `CodeforOkinawa/okinawa-pdca` を選び、次のように設定する:
 
 | 項目 | 値 |
 |---|---|

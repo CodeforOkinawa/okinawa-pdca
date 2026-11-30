@@ -232,7 +232,13 @@ small, .small { font-size: 0.875rem; }
 .site-footer p { max-width: 52em; }
 .site-footer .foot-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 22px; }
 .site-footer .foot-links { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 22px; }
-.site-footer .foot-by { margin: 16px 0 0; font-size: 0.75rem; }
+.site-footer .foot-by { display: flex; align-items: center; gap: 10px; margin: 16px 0 0; font-size: 0.75rem; }
+.site-footer .foot-by p { margin: 0; }
+/* 「ページの先頭へ」（.to-top）と重ならないよう、作り手の1行の右ではなく左に置く */
+.site-footer .foot-gh { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--ink); background: var(--bg); }
+.site-footer .foot-gh:hover { background: var(--sky); }
+.site-footer .foot-gh:active { transform: translate(1px, 1px); }
+.site-footer .foot-gh svg { fill: currentColor; }
 /* 作り手の1行が画面の幅いっぱいに折り返す狭い画面では、いちばん下まで来たときに右下に出る「ページの先頭へ」（.to-top）のぶん右を空ける */
 @media (max-width: 720px) { .site-footer .foot-by { padding-right: 56px; } }
 .site-footer .foot-toggles { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -907,7 +913,7 @@ html.printing .wrap { max-width: 186mm; padding-inline: 0; }
   .wrap { max-width: none; padding-inline: 0; }
   .skip, .bg-waves, .site-nav, .menu-open, .foot-toggles, .to-top, .toc, form[role="search"], .share-box, .share-panel, .share-menu, [data-more-btn], .more-row, #more, .tooltip, .cellpop { display: none !important; }
   .site-footer { margin-top: 24px; padding: 12px 0 0; background: none; }
-  .site-footer .foot-links { display: none; }
+  .site-footer :is(.foot-links, .foot-gh) { display: none; }
   .sticker, .row-list { box-shadow: none !important; }
   .row-list > li { content-visibility: visible; } /* 画面の外の行も描く（画面では content-visibility: auto） */
   .table-wrap { overflow: visible; }
