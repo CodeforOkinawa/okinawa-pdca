@@ -9,8 +9,10 @@
 import Base from '../../../layouts/Base.astro';
 import ExtLink from '../../../components/ExtLink.astro';
 import MenuButton from '../../../components/MenuButton.astro';
+import HeadPop from '../../../components/HeadPop.astro';
 import { KIHON_KEIKAKU, honbunChapters, honbunAnchor, headingTag, headingText, headingTree, splitNotes, type HonbunNode } from '../../../lib/honbun.ts';
 import { honbunMeta } from '../../../lib/describe.ts';
+import { KAITEI } from '../../../lib/kaitei.ts';
 import { planSourceLink } from '../../../lib/plans.ts';
 import type { HonbunHeading, KihonHonbunRow } from '../../../lib/types.ts';
 
@@ -73,6 +75,7 @@ const pdcaLink = (h: HonbunHeading) =>
           基本施策と施策の見出しからは、このサイトのその進み具合のページへ移れます。
         </p>
         <p class="small secondary hb-src">{src && <ExtLink href={src.href}>{src.label}（PDF）</ExtLink>}。「*」の付いた言葉は、県の資料編に用語の説明があります。</p>
+        <p class="small hb-src">県はこの計画の<a href={KAITEI.href}>改定（案）</a>を沖縄県振興審議会で審議しています。改定（案）でどこが変わるかは、そのページで見られます。</p>
       </header>
 
       {chapters.map((c) => (
@@ -85,8 +88,14 @@ const pdcaLink = (h: HonbunHeading) =>
                 const link = pdcaLink(b);
                 return (
                   <>
-                    <Tag id={honbunAnchor(b.id)} class:list={['hb-h', `lv${b.level}`]}><a class="hb-hlink" href={`#${honbunAnchor(b.id)}`}>{b.mark && <span class="hb-mark">{b.level === 1 ? `第${b.mark}章` : b.mark}</span>}{b.title}</a></Tag>
-                    {link && <p class="hb-pdca small"><a href={link.href}>{link.label}（沖縄県PDCA）</a></p>}
+                    {link ? (
+                      <>
+                        <Tag id={honbunAnchor(b.id)} class:list={['hb-h', `lv${b.level}`]}><button type="button" class="head-pop" data-pop aria-expanded="false" aria-controls={`pp-${b.id}`}>{b.mark && <span class="hb-mark">{b.mark}</span>}{b.title}<span class="head-pop-caret" aria-hidden="true">▾</span></button></Tag>
+                        <HeadPop id={`pp-${b.id}`} {...link} anchor={honbunAnchor(b.id)} page={KIHON_KEIKAKU.href} />
+                      </>
+                    ) : (
+                      <Tag id={honbunAnchor(b.id)} class:list={['hb-h', `lv${b.level}`]}><a class="hb-hlink" href={`#${honbunAnchor(b.id)}`}>{b.mark && <span class="hb-mark">{b.level === 1 ? `第${b.mark}章` : b.mark}</span>}{b.title}</a></Tag>
+                    )}
                   </>
                 );
               })()
@@ -155,8 +164,6 @@ const pdcaLink = (h: HonbunHeading) =>
   h3.hb-h { margin-top: 2em; font-size: 1.25rem; }
   h4.hb-h { margin-top: 1.8em; font-size: 1.08rem; }
   h5.hb-h, h6.hb-h { font-family: var(--font-display); font-size: 1rem; margin: 1.6em 0 0.3em; line-height: 1.5; }
-  .hb-pdca { margin: -0.2em 0 0.6em; }
-  .hb-pdca a::after { content: " →"; }
   /* 本文は段落の頭を1字下げる（県の PDF と同じ）。行を少し広げて読みやすくする */
   .hb-p { text-indent: 1em; line-height: 1.95; margin: 0.5em 0; }
   .hb-p.item { text-indent: -1em; padding-left: 1em; }
