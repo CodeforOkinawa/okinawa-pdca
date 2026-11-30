@@ -58,6 +58,7 @@ class Line:
     size: float
     gothic: bool
     text: str
+    no: int | None = None  # 行番号（改定（案）の本文は、左の端に行番号が印字されている）
 
 
 # 本文の箇条の頭（① …、1) …）。「・」は、行の頭に来た「A・B」の「・」と見分けられないので入れない
@@ -124,9 +125,24 @@ def build(lines: list[Line], figs: dict[int, list[float]]) -> list[dict]:
     pending_figs = {p: sorted(ts) for p, ts in figs.items()}
 
     def put_figs(page: int, top: float) -> None:
-        while pending_figs.get(page) and pending_figs[page][0] < top:
-            pending_figs[page].pop(0)
-            out.append({"kind": "fig", "page": page})
+        # 前のページの下の端の図（そのページで図より下に行が無いもの）も、次のページの行の前に入れる
+        for p in sorted(pending_figs):
+            while pending_figs[p] and (p < page or (p == page and pending_figs[p][0] < top)):
+                pending_figs[p].pop(0)
+                out.append({"kind": "fig", "page": p})
+
+    def mark_line(ln: Line) -> None:
+        """いまのかたまりに、行の行番号（頭と終わり）を入れる。終わりが別のページなら page_end も。
+        breaks には行ごとの [かたまりの字の中の行の頭の位置, ページ, 行番号] を入れる（かたまりを途中で分けるときに使う）"""
+        if ln.no is None:
+            return
+        b = out[-1]
+        b.setdefault("line", ln.no)
+        b["line_end"] = ln.no
+        if ln.page != b["page"]:
+            b["page_end"] = ln.page
+        t = b.get("text", b.get("title", ""))
+        b.setdefault("breaks", []).append([len(t) - len(ln.text.strip()), ln.page, ln.no])
 
     for i, ln in enumerate(lines):
         put_figs(ln.page, ln.top)
@@ -141,15 +157,18 @@ def build(lines: list[Line], figs: dict[int, list[float]]) -> list[dict]:
             hid = (parent + "-" if parent else "") + mark_token(mark)
             path[level] = hid
             out.append({"kind": "h", "level": level, "id": hid, "mark": mark, "title": title.strip(), "page": ln.page})
+            mark_line(ln)
             prev = ln
             continue
         if ln.gothic and not is_label(ln) and out and out[-1]["kind"] == "h" and prev and prev.gothic and abs(ln.size - prev.size) < 0.5:
             # 2行に折り返した見出し
             out[-1]["title"] = join_text(out[-1]["title"], ln.text.strip())
+            mark_line(ln)
             prev = ln
             continue
         if is_label(ln):
             out.append({"kind": "label", "text": ln.text.strip(), "page": ln.page})
+            mark_line(ln)
             prev = ln
             continue
         nxt = lines[i + 1] if i + 1 < len(lines) else None
@@ -168,6 +187,7 @@ def build(lines: list[Line], figs: dict[int, list[float]]) -> list[dict]:
             out.append({"kind": "p", "text": ln.text.strip(), "page": ln.page})
         else:
             out[-1]["text"] = join_text(out[-1]["text"], ln.text.strip())
+        mark_line(ln)
         prev = ln
     for page, tops in pending_figs.items():
         out += [{"kind": "fig", "page": page} for _ in tops]
@@ -199,18 +219,38 @@ def merge_small(tls: list[dict]) -> list[dict]:
     return sorted(rest, key=lambda tl: tl["top"])
 
 
-def read_lines(pdf, pages: range | list[int]) -> tuple[list[Line], dict[int, list[float]]]:
+# 改定（案）の本文の左の端の行番号の列（本文は 71pt より右から始まる）
+LINE_NO_RIGHT = 62
+
+
+def split_line_no(tl: dict) -> int | None:
+    """行の頭の行番号の字を外し、行番号を返す（行番号の無い行は None）。行番号だけの空の行は chars が空になる。"""
+    num = [c for c in tl["chars"] if c["x1"] < LINE_NO_RIGHT]
+    if not num:
+        return None
+    tl["chars"] = [c for c in tl["chars"] if c["x1"] >= LINE_NO_RIGHT]
+    tl["text"] = re.sub(r"^\s*\d+\s*", "", tl["text"])
+    if tl["chars"]:
+        tl["x0"] = tl["chars"][0]["x0"]
+    digits = "".join(c["text"] for c in num if c["text"].isdigit())
+    return int(digits) if digits else None
+
+
+def read_lines(pdf, pages: range | list[int], line_no: bool = False) -> tuple[list[Line], dict[int, list[float]]]:
+    """line_no: 行の頭に行番号が印字されている（Line.no に入れる）。"""
     lines: list[Line] = []
     figs: dict[int, list[float]] = {}
     for pno in pages:
         page = pdf.pages[pno - 1]
         tls = [tl for tl in page.extract_text_lines(return_chars=True) if HEADER_BOTTOM < tl["top"] < FOOTER_TOP]
+        nos = {id(tl): split_line_no(tl) for tl in tls} if line_no else {}
+        tls = [tl for tl in tls if tl["chars"]]
         for tl in merge_small(tls):
             c = tl["chars"][0]
             # フォント名は Shift_JIS のバイト列の表記（「ＭＳ ゴシック」の「ゴシック」が \x83S\x83V\x83b\x83N）
             gothic = "\\x83S\\x83V\\x83b\\x83N" in c["fontname"] or "Gothic" in c["fontname"]
             text = fix_strings(uncid(tl["text"]))
-            lines.append(Line(pno, tl["x0"], tl["x1"], tl["top"], c["size"], gothic, text))
+            lines.append(Line(pno, tl["x0"], tl["x1"], tl["top"], c["size"], gothic, text, nos.get(id(tl))))
         # 大きな画像を図とする（ロゴなどの小さな画像は数えない）
         for im in page.images:
             if im["width"] > 150 and im["height"] > 100 and HEADER_BOTTOM < im["top"] < FOOTER_TOP:
@@ -218,16 +258,16 @@ def read_lines(pdf, pages: range | list[int]) -> tuple[list[Line], dict[int, lis
     return lines, figs
 
 
-def read_toc(pdf) -> list[tuple[int, str, int]]:
-    """目次の（段の深さ, 名前, 印字のページ）。章は印字のページが無いので 0。"""
+def read_toc(pdf, pages: range = TOC_PAGES) -> list[tuple[int, str, int]]:
+    """目次の（段の深さ, 名前, 印字のページ）。章は印字のページが無いので 0。点線の点は「‥」（改定（案）は「·」）。"""
     out = []
-    for pno in TOC_PAGES:
+    for pno in pages:
         for tl in pdf.pages[pno - 1].extract_text_lines():
             t = tl["text"].strip()
             if m := re.match(r"^第[１-９]章\s*(.+)$", t):
                 out.append((1, m.group(1), 0))
-            elif m := re.match(rf"^([{NUM_FULL}]|[{PAREN_NUM}])\s*(.+?)\s*‥*\s*(\d+)$", t):
-                out.append((2 if m.group(1) in NUM_FULL else 3, m.group(2).rstrip("‥ "), int(m.group(3))))
+            elif m := re.match(rf"^([{NUM_FULL}]|[{PAREN_NUM}])\s*(.+?)\s*[‥·]*\s*(\d+)$", t):
+                out.append((2 if m.group(1) in NUM_FULL else 3, m.group(2).rstrip("‥· "), int(m.group(3))))
     return out
 
 
