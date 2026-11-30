@@ -27,6 +27,10 @@
   /* 押すボタン（.pill-btn）の塗り。--pop は線・点・フォーカスの枠に使い、広い面には塗らない */
   --pop-fill: #bac6ff;
   --sky: #d6e4ff;
+  /* 基本計画の改定（案）で足す字（ins）と消す字（del）の地。状態・将来像・札の色とは別の、蛍光ペンのような淡いクリームと淡い水色
+     （年度の札の --sky より緑寄りにして見分ける） */
+  --ins-fill: #fff1b8;
+  --del-fill: #cdeef5;
   --lilac: #e8defc;
   --pink: #ffe0ef;
   --sand: #f3ead2;
@@ -83,7 +87,7 @@
   color-scheme: dark;
   --bg: #0f1330; --paper: #1a1f45; --ink: #f1f3ff; --ink-2: #b9bfe4; --line: #aab3ff; --shadow: #05071a;
   --pop: #8197ff; --pop-ink: #0f1330; --pop-fill: #4552a8; --sky: #1d2b5c; --lilac: #2a2257; --pink: #3d2240; --sand: #3a3324; --grid: #2c3260; --hair: #3a4280;
-  --link: #a9b8ff; --muted: #8e94c0;
+  --link: #a9b8ff; --muted: #8e94c0; --ins-fill: #4a4320; --del-fill: #1d4450;
   --wave-1: #221d4e; --wave-2: #18234f; --wave-3: #1d2b5c;
   --good: #4dc8ba; --warning: #dec44c; --warning-edge: #dec44c; --serious: #eb9259; --critical: #e07081; --critical-edge: #e07081; --none: #8c91a5;
   --blank: #434755; --blank-edge: #878b9c;
@@ -612,6 +616,13 @@ mark { background: var(--sky); color: inherit; box-shadow: inset 0 -2px var(--po
 .cellpop .cp-vals dd { margin: 0; overflow-wrap: anywhere; }
 .cellpop .cp-close { position: absolute; top: 4px; right: 4px; width: 34px; height: 34px; border-radius: 50%; font: inherit; font-size: 1.1rem; color: var(--ink-2); background: none; border: 0; cursor: pointer; }
 .cellpop .cp-close:hover { background: var(--sky); }
+
+/* 押すと吹き出しを出す見出し（基本計画の本文と改定（案）のページの基本施策・施策。scripts/pop-toggle.ts）。見た目は見出しのまま、
+   マウスを乗せる・押したときに下線と小さな ▾ で押せることを示す */
+.head-pop { font: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; }
+.head-pop:hover, .head-pop[aria-expanded="true"] { text-decoration: underline; text-decoration-color: var(--hair); text-underline-offset: 0.2em; }
+.head-pop-caret { margin-left: 0.3em; font-size: 0.7em; color: var(--muted); }
+:root:not(.js) .head-pop-caret { display: none; }
 
 /* 一覧の絞り込み（scripts/list-filter.ts）。フィルタは一覧の上に並べる */
 .filters { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; margin: 16px 0 8px; }

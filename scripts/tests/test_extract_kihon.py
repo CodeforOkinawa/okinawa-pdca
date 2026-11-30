@@ -111,6 +111,36 @@ class BuildTest(unittest.TestCase):
         self.assertEqual([b["kind"] for b in out], ["h", "fig", "p"])
 
 
+class LineNoTest(unittest.TestCase):
+    def test_split_line_no(self):
+        """改定（案）の行の頭の行番号を外し、行番号だけの行は字が空になる。"""
+        tl = {"text": "12 本県は、広大な海域に", "x0": 38, "chars": [{"x0": 38, "x1": 45, "text": "1"}, {"x0": 45, "x1": 52, "text": "2"},
+                                                         {"x0": 71, "x1": 83, "text": "本"}]}
+        self.assertEqual(k.split_line_no(tl), 12)
+        self.assertEqual(tl["text"], "本県は、広大な海域に")
+        self.assertEqual(tl["x0"], 71)
+        empty = {"text": "3", "x0": 45, "chars": [{"x0": 45, "x1": 52, "text": "3"}]}
+        self.assertEqual(k.split_line_no(empty), 3)
+        self.assertEqual(empty["chars"], [])
+        self.assertIsNone(k.split_line_no({"text": "本文", "x0": 71, "chars": [{"x0": 71, "x1": 83, "text": "本"}]}))
+
+    def test_line_numbers_in_blocks(self):
+        """かたまりは行番号の頭と終わりを持ち、ページをまたぐと page_end も。breaks は行の頭の字の位置。"""
+        lines = [head(82, "⑴ 地理的特性", page=10, top=100), body(107, "本県は、広大な", page=10, top=121),
+                 body(95, "海域に点在する。", x1=300, page=11, top=70)]
+        lines[0].no, lines[1].no, lines[2].no = 32, 33, 1
+        out = k.build(lines, {})
+        self.assertEqual((out[0]["line"], out[0]["line_end"]), (32, 32))
+        self.assertEqual((out[1]["line"], out[1]["line_end"], out[1]["page_end"]), (33, 1, 11))
+        self.assertEqual(out[1]["breaks"], [[0, 10, 33], [7, 11, 1]])
+
+    def test_figure_at_page_bottom(self):
+        """ページの下の端の図（そのページで図より下に行が無いもの）は、次のページの行の前に置く。"""
+        lines = [body(107, "前のページ。", x1=200, page=30, top=100), body(107, "次のページ。", x1=200, page=31, top=70)]
+        out = k.build(lines, {30: [500.0]})
+        self.assertEqual([b["kind"] for b in out], ["p", "fig", "p"])
+
+
 class MergeSmallTest(unittest.TestCase):
     def tl(self, text, x0, top, size=12.0, chars=None):
         chars = chars or [{"x0": x0 + 12 * i, "size": size} for i, c in enumerate(text) if not c.isspace()]

@@ -1,0 +1,19 @@
+---
+// 基本計画の改定（案）の字の差（lib/types.ts の DiffSeg）。足す字は <ins>、消す字は <del> にし、読み上げでも分かるよう頭に言葉を添える。
+// 用語の注の印「*」は小さく上に付ける（基本計画の本文のページと同じ）
+import { splitNotes } from '../lib/honbun.ts';
+import type { DiffSeg } from '../lib/types.ts';
+
+interface Props { diff: DiffSeg[] }
+const segs = Astro.props.diff.map(([op, t]) => ({ op, parts: splitNotes(t) }));
+---
+{segs.map(({ op, parts }) => {
+  const body = parts.map((s) => (s.note ? <span class="note" title="県の資料編に用語の説明があります">*</span> : s.text));
+  return op === '+' ? <ins><span class="sr-only">［追加］</span>{body}</ins>
+    : op === '-' ? <del><span class="sr-only">［削除］</span>{body}</del>
+    : body;
+})}
+
+<style>
+  .note { font-size: 0.75em; vertical-align: super; line-height: 0; color: var(--ink-2); }
+</style>

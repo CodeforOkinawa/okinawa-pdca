@@ -1,0 +1,412 @@
+---
+// 基本計画の改定（案）のページ。県が沖縄県振興審議会に諮問した改定（案）の本文を、いまの計画と比べて見せる。
+// 審議会の委員が意見書に場所（章・頁・行）を書けるよう、変わった所には改定（案）の印字のページと行を出す。
+// 表示の切り替え（重ねて・改定（案）だけ・左右に並べて、変わる所だけ・全文）は本物の radio で、CSS の :has() だけで効く（スクリプトは要らない）。
+// 左右に並べるための2列（.kt-split）は、変わった段落ごとに重ねた形（.kt-merged）と別に書き出しておき、選んだほうだけを出す。
+// :has() の無いブラウザでは、切り替えは効かず、全文を重ねて見せる。いまの計画だけを読むときは基本計画の本文のページを使う。
+// 「前の変更・次の変更」（scripts/kaitei.ts）は、続けて変わるかたまりを1つの所として移る（lib/kaitei.ts の changeRuns）
+import Base from '../../../layouts/Base.astro';
+import ExtLink from '../../../components/ExtLink.astro';
+import SecHead from '../../../components/SecHead.astro';
+import Says from '../../../components/Says.astro';
+import Diff from '../../../components/KaiteiDiff.astro';
+import HeadPop from '../../../components/HeadPop.astro';
+import { CHANGES, CHANGE_LABEL, KAITEI, STEPS, changeRuns, changedHeadings, rangeRef, rewriteOf, splitOf, wholeGroupOf, changedHeads, countChanges, kaiteiAnchor, kaiteiChapters, kaiteiHeadingText, lineRef, totalOf } from '../../../lib/kaitei.ts';
+import { KIHON_KEIKAKU, headingTag, splitNotes } from '../../../lib/honbun.ts';
+import { dayText } from '../../../lib/iken.ts';
+import { kaiteiMeta } from '../../../lib/describe.ts';
+import { planSourceLink, planSources } from '../../../lib/plans.ts';
+import type { KaiteiRow } from '../../../lib/types.ts';
+
+const meta = kaiteiMeta();
+const chapters = kaiteiChapters();
+const heads = changedHeads();
+const runs = changeRuns();
+const [honbunSrc, taishoSrc] = planSources('kaitei');
+const src = planSourceLink('kaitei', honbunSrc.id);
+const taisho = planSourceLink('kaitei', taishoSrc.id);
+const kihonSrc = planSources('kihon')[0];
+const pageHref = (page: number) => planSourceLink('kaitei', honbunSrc.id, page)?.href ?? '#';
+const oldHref = (page: number) => planSourceLink('kihon', kihonSrc.id, page)?.href ?? '#';
+
+const stepDay = (s: (typeof STEPS)[number]) => (s.date ? dayText(s.date) : s.when ?? '');
+
+// 章ごとの変わった数（見出し・段落・小見出し）
+const chapterRows = chapters.map((c) => ({ c, n: countChanges([c.head, ...c.blocks]) }));
+const all = countChanges(chapters.flatMap((c) => [c.head, ...c.blocks]));
+
+// 箇条（「① …」「1) …」）の段落は、2行目以降を印の後ろにそろえる
+const LIST_ITEM = /^([①-⑳]|\d+\))/;
+const textOf = (r: KaiteiRow) => (r.kind === 'h' ? r.title : r.kind === 'fig' ? '' : r.text);
+// 変わったかたまりの、県の資料での場所（意見書に書く場所）
+// 変わったかたまりの、県の資料での場所（札を押して出す吹き出しに並べる）。改定（案）は章・頁・行（審議会の意見書に書く場所）
+const chapterMark = new Map<KaiteiRow, string>(chapters.flatMap((c) => [c.head, ...c.blocks].map((b): [KaiteiRow, string] => [b, `第${c.head.mark}章`])));
+const draftRef = (r: KaiteiRow) => (r.change === 'del' ? null : lineRef(r));
+const rowNo = new Map(chapters.flatMap((c) => [c.head, ...c.blocks]).map((b, i): [KaiteiRow, number] => [b, i]));
+// 沖縄県PDCA のページ（基本施策・施策）
+const pdcaLink = (r: KaiteiRow) =>
+  r.kind === 'h' && r.pdca && r.level === 3 ? { href: `/kihon/${r.pdca}/`, label: 'この基本施策の進み具合' }
+  : r.kind === 'h' && r.pdca && r.level === 5 ? { href: `/shisaku/${r.pdca}/`, label: 'この施策の進み具合' }
+  : null;
+// ページが変わったかたまりの頭に、改定（案）の印字のページを出す
+const pageMarks = new Set<KaiteiRow>();
+let lastPage = 0;
+for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
+  if (b.page && b.page !== lastPage) {
+    pageMarks.add(b);
+    lastPage = b.page;
+  }
+}
+---
+<Base title={meta.title} description={meta.description} ogType="article">
+  <article class="kt">
+    <header class="sticker lift page-head kt-head">
+      <p class="kt-kicker small secondary">沖縄県・{dayText(KAITEI.asked)} 沖縄県振興審議会に諮問・審議中</p>
+      <h1>{KAITEI.name}</h1>
+      <p class="lead">
+        沖縄県は、{KIHON_KEIKAKU.name}（{KIHON_KEIKAKU.period}）の折り返しに当たって、計画を改定する案をまとめ、沖縄県振興審議会に諮問しました。
+        このページでは、改定（案）の本文をいまの計画と比べて、足す・直す・消す所を示します。改定（案）は審議の中で変わることがあります。
+      </p>
+      <p class="head-meta small"><span><a href="#schedule">審議の予定</a>（パブリックコメントを含む）は、本文の後ろに載せています。</span></p>
+      <Says label="県による説明（基本計画 第8章 2⑵）">
+        本計画の折り返しとなる５年以内に、３年ごとに策定する実施計画や毎年度実施するPDCA等を活用した計画の検証を行い、必要に応じて計画の改定等を行います。
+      </Says>
+    </header>
+
+    <nav class="toc-plain small" aria-label="このページの目次">
+      <a href="#changes">変わる所</a><a href="#honbun">本文</a><a href="#schedule">審議の予定</a><a href="#iken">意見</a><a href="#source">出典</a>
+    </nav>
+
+    <section aria-labelledby="changes">
+      <SecHead id="changes">変わる所</SecHead>
+      <p>改定（案）でどの章のどこが変わるかを、見出し・段落の数で示します。県によると、第1・3・7・8章は追加・修正がありません。</p>
+      <p class="kt-total">{CHANGES.map((k, i) => <>{i > 0 && '・'}<span class="nw">{CHANGE_LABEL[k]} {all[k]}</span></>)}<span class="small secondary">（見出し・段落の数）</span></p>
+      <details>
+      <summary>章ごとの数と、名前が変わる・新しくなる見出し</summary>
+      <table class="kt-count">
+        <caption class="sr-only">章ごとの変わる見出し・段落の数</caption>
+        <thead><tr><th scope="col">章</th>{CHANGES.map((k) => <th scope="col">{CHANGE_LABEL[k]}</th>)}</tr></thead>
+        <tbody>
+          {chapterRows.map(({ c, n }) => (
+            <tr class:list={[totalOf(n) === 0 && 'none']}>
+              <th scope="row"><a href={`#${kaiteiAnchor(c.head.id)}`}>{kaiteiHeadingText(c.head)}</a></th>
+              {CHANGES.map((k) => <td>{n[k] || '－'}</td>)}
+            </tr>
+          ))}
+        </tbody>
+        <tfoot><tr><th scope="row">合計</th>{CHANGES.map((k) => <td>{all[k]}</td>)}</tr></tfoot>
+      </table>
+      <p class="small secondary">見出し・段落・小見出しを1つずつ数えています。「移動」は、ほかの所から動かしたもの（動かした元は「削除」に数えています）。</p>
+
+      <h3 class="kt-sub">名前が変わる・新しくなる見出し</h3>
+      <p>第2章の基本的課題・第4章の基本施策・施策展開・施策などの見出しのうち、改定（案）で名前が変わる・足す・消す・動かすものです。</p>
+      <ul class="row-list kt-heads">
+        {changedHeadings().map((h) => (
+          <li>
+            <span class:list={['kt-tag', h.change]}>{CHANGE_LABEL[h.change as Exclude<typeof h.change, 'same'>]}</span>
+            <a href={`#${kaiteiAnchor(h.id)}`}>{h.change === 'del' ? `${h.mark} ${h.title}` : kaiteiHeadingText(h)}</a>
+            {h.old_mark && h.change !== 'del' && <span class="small secondary">（いまの計画では{h.old_mark}）</span>}
+          </li>
+        ))}
+      </ul>
+      </details>
+    </section>
+
+    <section aria-labelledby="honbun" class="kt-doc">
+      <SecHead id="honbun">本文</SecHead>
+      <p>改定（案）の本文です。足す字には下線を、消す字には取り消し線を引き、段落ごとに改定（案）の印字のページと行を添えています。</p>
+      <div class="kt-tools sticker">
+        <fieldset class="fgroup">
+          <legend class="fgroup-label">表示</legend>
+          <div class="fchips">
+            <label class="fchip"><input type="radio" name="kt-view" id="kt-v-both" value="both" checked autocomplete="off" /><span>変更を重ねて</span></label>
+            <label class="fchip"><input type="radio" name="kt-view" id="kt-v-new" value="new" autocomplete="off" /><span>改定（案）だけ</span></label>
+            <label class="fchip"><input type="radio" name="kt-view" id="kt-v-split" value="split" autocomplete="off" /><span>左右に並べて</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="fgroup">
+          <legend class="fgroup-label">範囲</legend>
+          <div class="fchips">
+            <label class="fchip"><input type="radio" name="kt-range" id="kt-r-changed" value="changed" checked autocomplete="off" /><span>変わる所だけ</span></label>
+            <label class="fchip"><input type="radio" name="kt-range" id="kt-r-all" value="all" autocomplete="off" /><span>全文</span></label>
+          </div>
+        </fieldset>
+        <div class="kt-split-head" aria-hidden="true"><span>いまの計画</span><span>改定（案）</span></div>
+      </div>
+
+      <div class="kt-body sticker">
+        {chapters.map((c) => (
+          <section class="kt-ch" aria-labelledby={kaiteiAnchor(c.head.id)}>
+            {[c.head, ...c.blocks].map((b) => {
+              const isHead = b.kind === 'h';
+              const changed = b.change !== 'same';
+              // まるごと足す・消すかたまりが続く組では、札と場所を頭のかたまりにだけ出し、場所は組の終わりまでにする
+              const g = changed ? wholeGroupOf(b) : undefined;
+              const many = !!g && g.size > 1;
+              const showMeta = changed && b.kind !== 'fig' && (!g || g.first === b);
+              const draft = !changed ? null : many && b.change === 'add' ? rangeRef(g!.first, g!.last) : draftRef(b);
+              const oldPages = many && g!.first.old_printed !== g!.last.old_printed ? `${g!.first.old_printed}〜${g!.last.old_printed}ページ` : `${b.old_printed}ページ`;
+              const popId = `kt-pop-${rowNo.get(b)}`;
+              return (
+                <div class:list={['kt-b', b.kind, `c-${b.change}`, isHead && !heads.has(b.id) && 'quiet']} data-run={runs.run.get(b)}>
+                  {pageMarks.has(b) && b.page && <ExtLink class="kt-pg" href={pageHref(b.page)} title={`改定（案）の PDF の ${b.page}ページ目`}>{b.printed}ページ</ExtLink>}
+                  {showMeta && (
+                    <>
+                      <p class="kt-meta small">
+                        <button type="button" class:list={['kt-tag', b.change]} data-pop aria-expanded="false" aria-controls={popId}>{CHANGE_LABEL[b.change as Exclude<typeof b.change, 'same'>]}<span class="kt-caret" aria-hidden="true">▾</span></button>
+                      </p>
+                      <div class="cellpop kt-pop" id={popId} role="group" aria-label="県の資料での場所" hidden>
+                        <p class="cp-head"><span class="cp-term">県の資料での場所</span></p>
+                        <dl class="cp-vals kt-pop-vals">
+                          {draft && <div><dt>改定（案）</dt><dd><ExtLink href={pageHref(b.page!)}>{`${chapterMark.get(b)} ${draft}`}</ExtLink></dd></div>}
+                          {b.old_printed && <div><dt>いまの計画</dt><dd><ExtLink href={oldHref(b.old_page!)}>{oldPages}</ExtLink></dd></div>}
+                        </dl>
+                        {many && <p class="kt-pop-link small secondary">ここから見出し・段落 {g!.size}か所をまとめて{b.change === 'add' ? '足します' : '消します'}</p>}
+                        {b.change === 'move' && b.moved_from && <p class="kt-pop-link small"><a href={`#${kaiteiAnchor(b.moved_from)}`}>動かした元へ</a></p>}
+                        {b.change === 'del' && b.moved_to && <p class="kt-pop-link small"><a href={`#${kaiteiAnchor(b.moved_to)}`}>動かした先へ</a></p>}
+                        <button type="button" class="cp-close" aria-label="閉じる">×</button>
+                      </div>
+                    </>
+                  )}
+                  {b.kind === 'h' ? (() => {
+                    const Tag = headingTag(b.level);
+                    const link = pdcaLink(b);
+                    const markText = b.level === 1 ? `第${b.mark}章` : b.mark;
+                    return (
+                      <>
+                        {(() => {
+                          const inner = (
+                            <>
+                              {b.change !== 'add' && b.change !== 'del' && <span class="kt-mark">{markText}</span>}
+                              {b.old_mark && b.change !== 'del' && <span class="kt-oldmark small secondary">（いまは{b.old_mark}）</span>}
+                              {rewriteOf(b) ? <Diff diff={[['-', rewriteOf(b)!.old], ['=', '\u3000'], ['+', rewriteOf(b)!.now]]} />
+                                : b.diff ? <Diff diff={b.diff} />
+                                : b.change === 'add' || b.change === 'del' ? <Diff diff={[[b.change === 'add' ? '+' : '-', `${markText}\u3000${b.title}`]]} />
+                                : b.title}
+                            </>
+                          );
+                          return (
+                            <Tag id={kaiteiAnchor(b.id)} class:list={['kt-h', `lv${b.level}`]}>
+                              {link ? <button type="button" class="head-pop" data-pop aria-expanded="false" aria-controls={`pp-${rowNo.get(b)}`}>{inner}<span class="head-pop-caret" aria-hidden="true">▾</span></button> : inner}
+                            </Tag>
+                          );
+                        })()}
+                        {link && <HeadPop id={`pp-${rowNo.get(b)}`} {...link} anchor={kaiteiAnchor(b.id)} page={KAITEI.href} />}
+                      </>
+                    );
+                  })()
+                  : b.kind === 'fig' ? <p class="kt-fig small">図は省いています（<ExtLink href={pageHref(b.page!)}>改定（案）の PDF の{b.printed}ページ</ExtLink>）</p>
+                  : (() => {
+                    const cls = [b.kind === 'label' ? 'kt-label' : 'kt-p', LIST_ITEM.test(textOf(b)) && 'item'];
+                    const rw = rewriteOf(b);
+                    const sp = changed ? splitOf(b) : null;
+                    return (
+                      <>
+                        {rw ? (
+                          <>
+                            <p class:list={[...cls, 'kt-merged', 'kt-rw-old']}><Diff diff={[['-', rw.old]]} /></p>
+                            <p class:list={[...cls, 'kt-merged']}><Diff diff={[['+', rw.now]]} /></p>
+                          </>
+                        ) : (
+                          <p class:list={[...cls, changed && 'kt-merged']}>
+                            {b.diff ? <Diff diff={b.diff} /> : b.change === 'add' || b.change === 'del' ? <Diff diff={[[b.change === 'add' ? '+' : '-', textOf(b)]]} /> : splitNotes(textOf(b)).map((s) => (s.note ? <span class="kt-note" title="県の資料編に用語の説明があります">*</span> : s.text))}
+                          </p>
+                        )}
+                        {sp && (
+                          <div class="kt-split">
+                            <p class:list={[...cls, 'kt-col']}><span class="kt-col-label">いまの計画</span>{sp.old ? <Diff diff={sp.old} /> : showMeta && <span class="kt-none">{b.change === 'move' ? '（ほかの所から動かした）' : '（なし）'}</span>}</p>
+                            <p class:list={[...cls, 'kt-col']}><span class="kt-col-label">改定（案）</span>{sp.now ? <Diff diff={sp.now} /> : showMeta && <span class="kt-none">（削除）</span>}</p>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
+                </div>
+              );
+            })}
+          </section>
+        ))}
+      </div>
+      {/* 本文のあいだ画面の下に貼り付けるため、本文の後ろに置く（スクリプトが動かないときは出さない） */}
+      <nav class="kt-jump sticker" aria-label="変わる所を移る">
+        <button type="button" class="kt-go-prev line-btn" disabled>前の変更</button>
+        <span class="kt-pos small" role="status"><span class="kt-pos-label">変わる所 </span><span class="kt-pos-n">{runs.count}か所</span></span>
+        <button type="button" class="kt-go-next line-btn">次の変更</button>
+      </nav>
+    </section>
+
+    <section aria-labelledby="schedule">
+      <SecHead id="schedule">審議の予定</SecHead>
+      <p>沖縄県振興審議会は、改定（案）を総合部会で章ごとに審議し、県に答申します。県はそれを受けて改定した計画を決めます。</p>
+      <ol class="kt-steps sticker">
+        {STEPS.map((s) => {
+          return (
+            <li class="kt-step">
+              <p class="kt-when small"><span class="nw">{stepDay(s)}</span></p>
+              <p class="kt-what">{s.href ? <ExtLink href={s.href}>{s.label}</ExtLink> : s.label}</p>
+              {s.scope && <p class="kt-scope small">審議する所: {s.scope.map((x, i) => <>{i > 0 && '・'}<a href={`#${kaiteiAnchor(x.id)}`}>{x.label}</a></>)}</p>}
+              {s.fields && <p class="kt-fields small secondary">主な分野: {s.fields}</p>}
+            </li>
+          );
+        })}
+      </ol>
+      <p class="small secondary">予定は第74回沖縄県振興審議会の資料（「計画改定に向けた今後のスケジュール」〔令和8年11月現在〕と「今後の調査審議の進め方について（案）」）と議事録によります。パブリックコメント、最終審議、改定計画の決定の時期は資料の図の月で、日は決まっていません。総合部会の資料と議事録は<ExtLink href={KAITEI.bukai}>総合部会のページ</ExtLink>に載ります。</p>
+    </section>
+
+    <section aria-labelledby="iken">
+      <SecHead id="iken">意見</SecHead>
+      <p>
+        審議会の委員と専門委員は、総合部会の部会長に意見書を出せます。意見書には改定（案）の場所を章・頁・行で書くので、このページでは変わる段落ごとに改定（案）の印字のページと行を添えています。
+        県は、総合部会の審議と並行して、改定（案）へのパブリックコメント（県民意見の募集）を行う予定です。県の資料の図では令和8年11月〜令和9年1月ごろで、期間はまだ決まっていません。
+        募集が始まると、県の<ExtLink href={KAITEI.boshu}>意見募集の案件の一覧（令和8年度）</ExtLink>に載ります。いつでも使える県の窓口は<a href="/iken/">意見を伝えたい人へ</a>にまとめています。
+      </p>
+    </section>
+
+    <section aria-labelledby="source" class="small kt-about">
+      <SecHead id="source">出典と読み方</SecHead>
+      <p>
+        {src && <><ExtLink href={src.href}>{src.label}</ExtLink>と</>}{taisho && <ExtLink href={taisho.href}>{taisho.label}</ExtLink>}（沖縄県、{dayText(KAITEI.asked)}の
+        <ExtLink href={KAITEI.council}>第74回沖縄県振興審議会</ExtLink>の資料）の PDF の文字を読み取り、
+        <a href={KIHON_KEIKAKU.href}>いまの計画の本文</a>と字で比べたものです。空白の違いは変わったことにしていません。
+        比べた結果は、新旧対照表で赤字になっている所と突き合わせて確かめています。県の新旧対照表とは、同じ字をどの位置の字とみるかが違う所があります（どちらの読み方でも、いまの字から改定（案）の字になります）。
+      </p>
+      <p>
+        本文（資料4）の第4章 3⑵の前置き（改定（案）の96ページ 30〜31行）は、同じ句を2度印字しています。新旧対照表では1度だけです。このページは本文の印字のまま載せています。
+        改定（案）には「はじめに」がないので、いまの計画の「はじめに」は比べていません。ふりがなと図は省いています。「*」の付いた言葉は、県の資料編に用語の説明があります。
+      </p>
+      <p>計画の本文の著作権は沖縄県にあります。引用するときは、PDF で確かめてください。</p>
+    </section>
+  </article>
+</Base>
+
+<style>
+  .kt-head h1 { margin: 0.1em 0 0.3em; }
+  .kt-kicker { margin: 0; }
+  .toc-plain { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 16px 0 8px; }
+
+  .kt-steps { list-style: none; margin: 12px 0; padding: 8px 20px; }
+  .kt-step { padding: 10px 0 10px 22px; border-bottom: 1.5px solid var(--hair); position: relative; }
+  .kt-step:last-child { border-bottom: 0; }
+  /* 予定の点 */
+  .kt-step::before { content: ""; position: absolute; left: 0; top: 1.05em; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line); background: var(--paper); }
+  .kt-step p { margin: 0; }
+  .kt-when { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; color: var(--ink-2); }
+  .kt-what { font-weight: 700; }
+  .kt-scope { margin-top: 2px !important; }
+
+  .kt-count { border-collapse: collapse; margin: 12px 0 6px; font-variant-numeric: tabular-nums; width: 100%; max-width: 46em; }
+  .kt-count th, .kt-count td { padding: 6px 12px; border-bottom: 1.5px solid var(--hair); text-align: right; }
+  .kt-count { table-layout: fixed; }
+  .kt-count td, .kt-count thead th:not(:first-child) { width: 4.5em; white-space: nowrap; }
+  .kt-count th[scope="row"], .kt-count thead th:first-child { white-space: normal; }
+  .kt-count th[scope="row"], .kt-count thead th:first-child { text-align: left; }
+  .kt-count tr.none { color: var(--muted); }
+  .kt-count tfoot th, .kt-count tfoot td { font-weight: 700; border-bottom: 0; }
+  .kt-sub { margin-top: 1.6em; font-size: 1.1rem; }
+  .kt-total { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .kt-heads li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+
+  /* 変わり方の札。色だけにせず言葉で出す。足す・動かすは足す字の地の色、消すは消す字の地の色と破線の枠、直すは枠 */
+  .kt-tag { display: inline-block; flex: none; font-size: 0.75rem; font-weight: 700; line-height: 1.5; padding: 0 8px; border-radius: 6px; border: 1.5px solid var(--line); color: var(--ink); }
+  .kt-tag.add, .kt-tag.move { background: var(--ins-fill); }
+  .kt-tag.del { border-style: dashed; background: var(--del-fill); }
+
+  .kt-tools { position: sticky; top: var(--safe-top); z-index: 10; display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 10px 16px; margin: 12px 0; }
+  .kt-tools .fgroup { flex-basis: auto; }
+  .kt-body { padding: 24px 40px 32px; }
+  .kt-b { position: relative; }
+  .kt-h { scroll-margin-top: 120px; }
+  .kt-mark { margin-right: 0.5em; }
+  .kt-oldmark { margin-right: 0.4em; font-weight: 400; }
+  .kt-h.lv1 { margin-top: 2em; font-size: 1.5rem; }
+  .kt-h.lv2 { margin-top: 1.8em; font-size: 1.25rem; }
+  .kt-h.lv3 { margin-top: 1.6em; font-size: 1.08rem; }
+  .kt-h.lv4, .kt-h.lv5 { font-family: var(--font-display); font-size: 1rem; margin: 1.4em 0 0.3em; line-height: 1.5; }
+  .kt-ch:first-child .kt-b:first-child .kt-h { margin-top: 0.4em; }
+  .kt-p { text-indent: 1em; line-height: 1.95; margin: 0.4em 0; }
+  .kt-p.item { text-indent: -1em; padding-left: 1em; }
+  .kt-label { font-family: var(--font-display); font-weight: 700; margin: 1.2em 0 0.3em; }
+  .kt-note { font-size: 0.75em; vertical-align: super; line-height: 0; color: var(--ink-2); }
+  .kt-fig { border: 2px dashed var(--hair); border-radius: 12px; padding: 10px 14px; color: var(--ink-2); }
+  .kt-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; margin: 1em 0 -0.2em; color: var(--ink-2); }
+  /* 札を押すと、県の資料での場所（意見書に書く改定（案）の章・頁・行、いまの計画のページ）と動かした元・先を吹き出しで出す
+     （scripts/kaitei.ts。形は押せる四角の吹き出し .cellpop と同じ）。吹き出しはかたまりの中に置き、札からキーボードでそのまま入れる。
+     スクリプトが動かないときは、吹き出しの中身を札の下にそのまま出す */
+  button.kt-tag { font: inherit; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+  button.kt-tag:hover { filter: brightness(0.96); }
+  button.kt-tag[aria-expanded="true"] { box-shadow: 2px 2px 0 var(--shadow); }
+  .kt-caret { margin-left: 3px; font-size: 0.7em; }
+  :global(:root:not(.js)) .kt-caret { display: none; }
+  .kt-pop { z-index: 30; }
+  .kt-pop-vals { flex-direction: column; gap: 2px; }
+  .kt-pop-link { margin: 6px 0 0; }
+  :global(:root:not(.js)) .kt-pop[hidden] { display: block; position: static; width: auto; margin: 4px 0; padding: 0; border: 0; box-shadow: none; background: none; }
+  :global(:root:not(.js)) .kt-pop::before, :global(:root:not(.js)) .kt-pop :is(.cp-head, .cp-close) { display: none; }
+  .kt-body :global(a.kt-pg) { float: right; clear: right; margin: 0.35em 0 0.2em 12px; font-size: 0.75rem; line-height: 1.4; color: var(--muted); text-decoration-color: var(--hair); }
+  /* 足す段落は左に線、消す段落は破線と薄い字 */
+  /* まるごと足す・消す見出しと段落は、文の中の足す字・消す字と同じ印（ins・del）にする。動かすものは左に線 */
+  .kt-b.c-move > :is(p, h2, h3, h4, h5, h6):not(.kt-meta) { border-left: 4px solid var(--line); padding-left: 10px; }
+  .kt-body :global(ins) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; background: var(--ins-fill); }
+  .kt-body :global(del) { text-decoration: line-through; text-decoration-thickness: 1.5px; color: var(--ink-2); background: var(--del-fill); }
+
+  /* 表示の切り替え（:has() が効くブラウザだけ）。改定（案）だけでは消す字と段落を隠し、足す字の印はそのまま残す。
+     ins・del は部品（KaiteiDiff）の中にあるので :global で指す（:is() の中に :global は書けない） */
+  .kt-doc:has(#kt-v-new:checked) :is(.kt-b.c-del, .kt-oldmark, .kt-rw-old) { display: none; }
+  .kt-doc:has(#kt-v-new:checked) :global(del) { display: none; }
+  .kt-doc:has(#kt-r-changed:checked) :is(.kt-b.c-same:not(.h), .kt-b.quiet) { display: none; }
+
+  /* 左右に並べて（GitHub の差分の split と同じく、左にいまの計画、右に改定（案））。変わった段落だけを2列にし、見出しと変わらない段落は
+     1列のまま。並べるぶん本文を広げる。2列にする幅の無い 900px 以下では選べず（選んだまま狭めたら scripts/kaitei.ts が重ねる表示に戻す）、
+     選んでいても重ねる表示のまま */
+  .kt-split, .kt-split-head { display: none; }
+  @media (max-width: 900px) {
+    .fchip:has(#kt-v-split) { display: none; }
+  }
+  @media (min-width: 901px) {
+    .kt-doc:has(#kt-v-split:checked) .kt-merged { display: none; }
+    .kt-doc:has(#kt-v-split:checked) .kt-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 56px; }
+    /* 列の名前は、上に貼り付く切り替えの箱の下の段に出す（本文の左右の余白にそろえる） */
+    .kt-doc:has(#kt-v-split:checked) .kt-split-head {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 56px; flex-basis: 100%; padding: 6px 24px 0;
+      font-family: var(--font-display); font-weight: 700; color: var(--ink-2); border-top: 1.5px solid var(--hair);
+    }
+    :global(body:has(#kt-v-split:checked) .wrap) { max-width: 1200px; }
+  }
+  .kt-col { margin: 0.4em 0; }
+  .kt-col + .kt-col { border-left: 1.5px solid var(--hair); padding-left: 28px; margin-left: -28px; }
+  .kt-col-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .kt-none { color: var(--muted); }
+
+  .kt-doc:has(#kt-r-changed:checked) :global(a.kt-pg) { display: none; }
+
+  /* 前の変更・次の変更。本文のあいだ画面の下に貼り付く。移った先のかたまりには、次に移るまで印を付ける（どこへ移ったか） */
+  .kt-jump {
+    position: sticky; bottom: 12px; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin: 12px 0 0; padding: 8px 12px;
+  }
+  :global(:root:not(.js)) .kt-jump { display: none; }
+  /* 本文の箱が画面に入るまでは出さない（切り替えの箱に重ならないように。scripts/kaitei.ts） */
+  .kt-jump.off { visibility: hidden; }
+  .kt-pos { text-align: center; font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
+  .kt-b.here { outline: 3px solid var(--pop); outline-offset: 6px; border-radius: 4px; }
+  .kt-b:focus { outline: none; }
+  .kt-b.here:focus { outline: 3px solid var(--pop); }
+
+  .kt-about { margin-top: 40px; color: var(--ink-2); }
+
+  @media (max-width: 560px) {
+    .kt-body { padding: 16px 16px 24px; }
+    /* スマホの幅では、切り替えの箱が画面の多くを覆うので、上に貼り付けない */
+    .kt-tools { position: static; padding: 8px 12px; gap: 6px 16px; }
+    .kt-h { scroll-margin-top: 16px; }
+    /* 右下の「ページの先頭へ」と重ならないよう、右を空ける */
+    .kt-jump { margin-right: 60px; }
+    .kt-pos-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .kt-count th, .kt-count td { padding: 6px 4px; font-size: 0.875rem; }
+    .kt-count td, .kt-count thead th:not(:first-child) { width: 3em; }
+  }
+  @media print {
+    .kt-tools, .kt-jump { display: none; }
+    .kt-body { border: 0; padding: 0; }
+  }
+</style>

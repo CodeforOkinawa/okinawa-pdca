@@ -370,6 +370,27 @@ export interface HonbunTable extends HonbunBase {
 }
 export type JisshiHonbunRow = (KihonHonbunRow | HonbunTable) & { transcribed?: boolean };
 
+// kaitei/honbun.json の1行（scripts/extract_kaitei.py）。基本計画の改定（案）の本文に、いまの本文から消える所を挟んだもの。
+// change: same 同じ・edit 直した・add 足した・del 消した・move ほかの所から動かした
+export type KaiteiChange = 'same' | 'edit' | 'add' | 'del' | 'move';
+// 字の差（= 同じ・+ 足した・- 消した）
+export type DiffSeg = ['=' | '+' | '-', string];
+interface KaiteiBase {
+  change: KaiteiChange;
+  diff?: DiffSeg[];
+  // 改定（案）の PDF のページ・印字のページ・印字の行番号（del には無い）。ページをまたぐかたまりは終わりのページも持つ
+  page?: number; printed?: number; source?: string; line?: number; line_end?: number; page_end?: number; printed_end?: number;
+  // いまの本文の PDF のページ・印字のページ（add には無い）
+  old_page?: number; old_printed?: number;
+  // 動かした先と元の、いちばん近い前の見出しの id
+  moved_from?: string; moved_to?: string;
+}
+export type KaiteiRow = KaiteiBase & (
+  | { kind: 'h'; level: 1 | 2 | 3 | 4 | 5; id: string; mark: string; title: string; pdca?: string; old_id?: string; old_mark?: string }
+  | { kind: 'p' | 'label'; text: string }
+  | { kind: 'fig' }
+);
+
 // 個別計画などの報告書（kanko・ikkatsu・hyoka・kihon・jisshi の sources.json）。plan は実施計画の前期（zenki）・中期（chuki）
 export interface PlanSourceRow {
   id: string;
@@ -456,4 +477,6 @@ export interface ExtractedFiles {
   'jisshi/zenki': JisshiHonbunRow[];
   'jisshi/chuki': JisshiHonbunRow[];
   'jisshi/sources': PlanSourceRow[];
+  'kaitei/honbun': KaiteiRow[];
+  'kaitei/sources': PlanSourceRow[];
 }

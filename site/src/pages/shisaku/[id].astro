@@ -33,6 +33,7 @@ import Says from '../../components/Says.astro';
 import SecHead from '../../components/SecHead.astro';
 import { KANKO, IKKATSU_LATEST, IKKATSU_HREF, GRADES, ikkatsuOf, kankoOfPdcaShisaku, kankoShisakuHref, countGrades, planSourceLink } from '../../lib/plans.ts';
 import { honbunHrefOf } from '../../lib/honbun.ts';
+import { KAITEI, kaiteiOf } from '../../lib/kaitei.ts';
 import PlanTargets from '../../components/PlanTargets.astro';
 import { JISSHI_PLANS, planOfYear, seikaPlan } from '../../lib/jisshi.ts';
 
@@ -44,6 +45,8 @@ const { s } = Astro.props;
 const kihon = getKihonList().find((k) => k.id === s.kihon_id)!;
 // 基本計画の本文の、この施策の見出し（頭の県の吹き出しと出典の節からリンクする）
 const honbun = honbunHrefOf(s.id);
+// 審議中の基本計画の改定（案）で、この施策の見出しの下の文章が変わるなら、改定（案）のページのその見出し
+const kaitei = kaiteiOf(s.id);
 // 主な取組（年度をまたいだまとまり。報告書の順）
 const tRows = getTorikumiGroups().filter((g) => g.shisaku.id === s.id);
 const sRows = seikaGroupsOf(s.id);
@@ -276,6 +279,7 @@ const rmShisaku = kankoOfPdcaShisaku(s);
     <SecHead id="source" class="anchor">出典</SecHead>
     <p class="small">県の報告書での番号は<strong class="report-no">施策 {s.code}</strong>（<span class="report-no">基本施策 {kihon?.code}</span>）です。</p>
     {honbun && <p class="small">この施策を決めた計画の文章: <a href={honbun}>新・沖縄21世紀ビジョン基本計画の本文（第4章 {s.code}）</a></p>}
+    {kaitei && <p class="small">審議中の<a href={kaitei.href}>{KAITEI.short}</a>では、この施策の文章が変わります。</p>}
     <ul class="small">
       {yearsDesc.map((y) => {
         const r = s.years[y];

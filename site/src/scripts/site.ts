@@ -27,5 +27,7 @@ import './scroll-hint.ts';
 import './table-scroll.ts';
 import './toc.ts';
 import './honbun.ts';
+import './kaitei.ts';
+import './pop-toggle.ts';
 import './menu.ts';
 import './to-top.ts';
