@@ -53,7 +53,7 @@ make extract       # PDF を読んで data/extracted を作り直し、公表値
 
 ## 誤りを見つけたら
 
-データの読み違いやサイトの不具合は [Issue](https://github.com/saboyutaka/okinawa-pdca/issues) へ。県の施策への意見を県に伝える方法は、サイトの[意見を伝えたい人へ](https://okinawa-miraima.com/iken/)にある。
+データの読み違いやサイトの不具合は [Issue](https://github.com/CodeforOkinawa/okinawa-pdca/issues) へ。県の施策への意見を県に伝える方法は、サイトの[意見を伝えたい人へ](https://okinawa-miraima.com/iken/)にある。
 
 ## ライセンス
 
