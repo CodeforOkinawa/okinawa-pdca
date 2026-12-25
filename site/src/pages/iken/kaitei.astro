@@ -37,14 +37,14 @@ const COPIES = [{ label: '宛先', value: B.mail }, { label: '件名', value: B.
   <div data-iken-open hidden={!open}>
     <p class="nojs sticker">この画面で用紙を作るには JavaScript が要ります。使えないときは、<ExtLink href={B.form}>県の意見提出用紙（Word）</ExtLink>に記入して、{B.mail} に送ってください。</p>
     <Says who="!" class="privacy">
-      <p>書いた内容は、このサイトのサーバーには送りません。用紙はあなたの端末の中で作ります。意見の文だけは、ページを移っても消えないよう、このタブを閉じるまで端末に残します（氏名・住所・連絡先は残しません）。</p>
+      <p>書いた内容は、このサイトのサーバーには送りません。用紙はあなたの端末の中で作ります。意見の下書きだけは、続きを書けるようにこの端末（ブラウザ）に残します。氏名・住所・連絡先は残しません。</p>
     </Says>
 
     <form class="iken-form" id="iken-form" autocomplete="on" novalidate
       data-start={B.start} data-end={B.end} data-src={`/iken/youshiki-${youshikiHash()}.json`} data-src-fallback="/iken/youshiki.json" data-file={B.fileName} data-subject={B.subject}>
       <section aria-labelledby="iken-text">
         <SecHead id="iken-text">1. 意見を書く</SecHead>
-        <p>改定（案）のどこへの意見かを、ページと行で書きます。<a href={KAITEI.href}>改定（案）のページ</a>で、変わる所の「修正」「追加」などの札を押すと、場所を入れてここに戻れます。</p>
+        <p>改定（案）のどこへの意見かを、ページと行で書きます。<a href={KAITEI.href}>改定（案）のページ</a>で、変わる所の「修正」「追加」などの札を押すと、読みながら場所をここに足していけます。</p>
         <ol class="ops" id="ops">
           <li class="sticker op" data-op>
             <div class="op-top">
@@ -63,7 +63,10 @@ const COPIES = [{ label: '宛先', value: B.mail }, { label: '件名', value: B.
             </div>
           </li>
         </ol>
-        <button type="button" class="button" id="op-add">別の所への意見を足す</button>
+        <div class="op-actions">
+          <button type="button" class="button" id="op-add">別の所への意見を足す</button>
+          <button type="button" class="line-btn" id="op-clear">意見の下書きを全部消す</button>
+        </div>
       </section>
 
       <section aria-labelledby="iken-who">
@@ -164,6 +167,7 @@ const COPIES = [{ label: '宛先', value: B.mail }, { label: '件名', value: B.
   .privacy { max-width: 46em; margin: 16px 0; }
   .iken-form, .send { max-width: 46em; }
   .ops { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 14px; }
+  .op-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
   .op-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
   .op-h { margin: 0; font-size: 1.05rem; }
   .who { display: grid; }

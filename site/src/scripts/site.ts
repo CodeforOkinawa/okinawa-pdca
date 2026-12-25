@@ -28,6 +28,7 @@ import './table-scroll.ts';
 import './toc.ts';
 import './honbun.ts';
 import './kaitei.ts';
+import './iken-add.ts';
 import './iken-form.ts';
 import './pop-toggle.ts';
 import './menu.ts';

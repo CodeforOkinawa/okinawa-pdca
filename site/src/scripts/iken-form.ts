@@ -1,13 +1,12 @@
 // 基本計画の改定（案）への意見提出用紙を作るページ（pages/iken/kaitei.astro）。用紙に書き込むのは lib/youshiki.ts。
-//  - 氏名・住所・連絡先は、どこにも送らず、残さない。意見の文だけは、改定（案）のページと行き来しても消えないように sessionStorage に置く
+//  - 氏名・住所・連絡先は、どこにも送らず、残さない。意見は下書き（lib/iken-draft.ts）に残し、ほかのタブで足した場所や直した文もここに出す。締め切りのあとに開いたら下書きを消す
 //  - 改定（案）のページから ?basho=（ページと行）付きで来たら、その場所の意見の欄を足す
 //  - 用紙を作ったあとに書き直したら、古い用紙を送らないように、作り直すよう知らせる
 import { boshuState } from '../lib/iken.ts';
 import { DOCX_TYPE, fillForm, zipDigits, zipStore, type DocxParts, type FormValues, type Opinion } from '../lib/youshiki.ts';
+import { PLACE_MAX, addPlace, onDraftChange, readDraft, writeDraft } from '../lib/iken-draft.ts';
 import { getJsonOr } from './fetch-json.ts';
 
-const KEY = 'iken-kaitei';
-const PLACE_MAX = 60;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const form = document.querySelector<HTMLFormElement>('#iken-form');
 
@@ -19,6 +18,7 @@ if (form) {
     document.querySelector<HTMLElement>('[data-iken-closed]')!.hidden = isOpen();
   };
   showState();
+  if (boshuState({ start, end }) === 'closed') writeDraft([]);
 
   const list = $<HTMLOListElement>('ops');
   const status = $('iken-status');
@@ -37,9 +37,7 @@ if (form) {
       status.textContent = '用紙を作ったあとに内容が変わりました。もう一度、用紙を作ってください。';
     }
   };
-  const save = () => {
-    try { sessionStorage.setItem(KEY, JSON.stringify(opinions())); } catch {}
-  };
+  const save = () => writeDraft(opinions());
 
   const blank = items()[0].cloneNode(true) as HTMLElement;
   let nextId = 2;
@@ -50,7 +48,7 @@ if (form) {
       li.querySelector<HTMLElement>('[data-op-del]')!.hidden = all.length === 1;
     });
   };
-  const add = (o: Opinion = { place: '', text: '' }) => {
+  const add = () => {
     const li = blank.cloneNode(true) as HTMLElement;
     const id = nextId++;
     for (const el of li.querySelectorAll('[id], [for], [aria-describedby]')) {
@@ -59,35 +57,34 @@ if (form) {
         if (v) el.setAttribute(a, v.replace(/^(op-\w+-)1/, `$1${id}`));
       }
     }
-    placeOf(li).value = o.place;
-    textOf(li).value = o.text;
     list.append(li);
     renumber();
     return li;
   };
 
-  const restore = () => {
-    try {
-      const saved: unknown = JSON.parse(sessionStorage.getItem(KEY) ?? '[]');
-      if (!Array.isArray(saved) || !saved.length) return;
-      const clean = saved.map((o): Opinion => ({ place: String(o?.place ?? ''), text: String(o?.text ?? '') }));
-      const first = items()[0];
-      placeOf(first).value = clean[0].place;
-      textOf(first).value = clean[0].text;
-      for (const o of clean.slice(1)) add(o);
-    } catch {}
+  // 欄を、渡した意見のとおりにする。変わらない欄は触らない（書いている途中のカーソルを動かさない）
+  const show = (next: Opinion[]) => {
+    const want = next.length ? next : [{ place: '', text: '' }];
+    if (JSON.stringify(want) === JSON.stringify(opinions())) return;
+    while (items().length < want.length) add();
+    for (const li of items().slice(want.length)) li.remove();
+    items().forEach((li, i) => {
+      if (placeOf(li).value !== want[i].place) placeOf(li).value = want[i].place;
+      if (textOf(li).value !== want[i].text) textOf(li).value = want[i].text;
+    });
+    renumber();
+    changed();
   };
-  restore();
+  show(readDraft());
+  onDraftChange(() => show(readDraft()));
 
   const place = new URLSearchParams(location.search).get('basho')?.slice(0, PLACE_MAX);
   if (place && isOpen()) {
     // 読み込み直しで同じ欄がまた足されないように、URL から外す
     history.replaceState(history.state, '', location.pathname);
-    let li = items().find((x) => placeOf(x).value === place) ?? items().find((x) => !placeOf(x).value && !textOf(x).value);
-    if (li) placeOf(li).value = place;
-    else li = add({ place, text: '' });
+    show(addPlace(opinions(), place));
     save();
-    textOf(li).focus();
+    textOf(items().find((li) => placeOf(li).value === place)!).focus();
   }
 
   const setError = (el: HTMLElement, message: string) => {
@@ -122,6 +119,13 @@ if (form) {
     save();
   });
 
+  $('op-clear').addEventListener('click', () => {
+    if (!confirm('意見の下書きを全部消しますか？')) return;
+    show([]);
+    save();
+    placeOf(items()[0]).focus();
+  });
+
   const input = (id: string) => $<HTMLInputElement>(`f-${id}`);
   // 書かれていない・書き方の違う欄に知らせを出し、その欄を返す
   const check = () => {
@@ -130,7 +134,7 @@ if (form) {
       setError(el, message);
       if (message) bad.push(el);
     };
-    for (const li of items()) need(textOf(li), textOf(li).value.trim() ? '' : '意見を書いてください');
+    for (const li of items()) need(textOf(li), textOf(li).value.trim() ? '' : items().length > 1 ? '意見を書いてください。書かないときは、上の「消す」で欄を消してください' : '意見を書いてください');
     need(input('name'), input('name').value.trim() ? '' : '氏名か団体名を書いてください');
     need(input('zip'), !input('zip').value.trim() || zipDigits(input('zip').value) ? '' : '郵便番号は7桁の数字で書いてください');
     need(input('address'), input('address').value.trim() ? '' : '住所か所在地を書いてください');

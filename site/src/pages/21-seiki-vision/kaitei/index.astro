@@ -171,7 +171,7 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
                         {many && <p class="kt-pop-link small secondary">ここから見出し・段落 {g!.size}か所をまとめて{b.change === 'add' ? '足します' : '消します'}</p>}
                         {b.change === 'move' && b.moved_from && <p class="kt-pop-link small"><a href={`#${kaiteiAnchor(b.moved_from)}`}>動かした元へ</a></p>}
                         {b.change === 'del' && b.moved_to && <p class="kt-pop-link small"><a href={`#${kaiteiAnchor(b.moved_to)}`}>動かした先へ</a></p>}
-                        {place && <p class="kt-pop-link small"><a href={kaiteiIkenHref(place)}>この所への意見を書く</a></p>}
+                        {place && <p class="kt-pop-link small"><a href={kaiteiIkenHref(place)} data-iken-place={place}>この所への意見を書く</a><span class="kt-iken-added" hidden>意見の用紙に足しました（<a href={KAITEI_BOSHU.href}>用紙を開く</a>）</span></p>}
                         <button type="button" class="cp-close" aria-label="閉じる">×</button>
                       </div>
                     </>
@@ -240,6 +240,8 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
         <button type="button" class="kt-go-prev line-btn" disabled>前の変更</button>
         <span class="kt-pos small" role="status"><span class="kt-pos-label">変わる所 </span><span class="kt-pos-n">{runs.count}か所</span></span>
         <button type="button" class="kt-go-next line-btn">次の変更</button>
+        {boshu === 'open' && <a class="kt-iken small" href={KAITEI_BOSHU.href} hidden>意見の用紙（<span class="kt-iken-n">0</span>件）を開く</a>}
+        {boshu === 'open' && <span class="sr-only" role="status" id="kt-iken-status"></span>}
       </nav>
     </section>
 
@@ -268,7 +270,7 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
       </p>
       <p>
         県は、改定（案）へのパブリックコメント（県民意見の募集）の期間を{periodText(KAITEI_BOSHU)}としています（<ExtLink href={KAITEI_BOSHU.page} after="）">県の募集のページ</ExtLink>。
-        {boshu === 'open' && <>県の意見提出用紙は、<a href={KAITEI_BOSHU.href}>基本計画の改定（案）に意見を出す</a>で、Word を使わずに作れます。本文の変わる所の札（「修正」など）を押すと、その場所を入れて書き始められます。募集中の改定（案）の本文は、このページの本文（諮問のときの資料）と同じです。</>}
+        {boshu === 'open' && <>県の意見提出用紙は、<a href={KAITEI_BOSHU.href}>基本計画の改定（案）に意見を出す</a>で、Word を使わずに作れます。本文の変わる所の札（「修正」など）を押すと、読みながらその場所を用紙に足していけます。募集中の改定（案）の本文は、このページの本文（諮問のときの資料）と同じです。</>}
         いつでも使える県の窓口は<a href="/iken/">意見を伝えたい人へ</a>にまとめています。
       </p>
     </section>
@@ -399,6 +401,7 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
   /* 本文の箱が画面に入るまでは出さない（切り替えの箱に重ならないように。scripts/kaitei.ts） */
   .kt-jump.off { visibility: hidden; }
   .kt-pos { text-align: center; font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
+  .kt-iken { white-space: nowrap; }
   .kt-b.here { outline: 3px solid var(--pop); outline-offset: 6px; border-radius: 4px; }
   .kt-b:focus { outline: none; }
   .kt-b.here:focus { outline: 3px solid var(--pop); }
@@ -411,7 +414,8 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
     .kt-tools { position: static; padding: 8px 12px; gap: 6px 16px; }
     .kt-h { scroll-margin-top: 16px; }
     /* 右下の「ページの先頭へ」と重ならないよう、右を空ける */
-    .kt-jump { margin-right: 60px; }
+    .kt-jump { margin-right: 60px; flex-wrap: wrap; }
+    .kt-iken { flex-basis: 100%; text-align: center; }
     .kt-pos-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .kt-count th, .kt-count td { padding: 6px 4px; font-size: 0.875rem; }
     .kt-count td, .kt-count thead th:not(:first-child) { width: 3em; }
