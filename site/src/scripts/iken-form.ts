@@ -1,0 +1,192 @@
+// 基本計画の改定（案）への意見提出用紙を作るページ（pages/iken/kaitei.astro）。用紙に書き込むのは lib/youshiki.ts。
+//  - 氏名・住所・連絡先は、どこにも送らず、残さない。意見の文だけは、改定（案）のページと行き来しても消えないように sessionStorage に置く
+//  - 改定（案）のページから ?basho=（ページと行）付きで来たら、その場所の意見の欄を足す
+//  - 用紙を作ったあとに書き直したら、古い用紙を送らないように、作り直すよう知らせる
+import { boshuState } from '../lib/iken.ts';
+import { DOCX_TYPE, fillForm, zipDigits, zipStore, type DocxParts, type FormValues, type Opinion } from '../lib/youshiki.ts';
+import { getJsonOr } from './fetch-json.ts';
+
+const KEY = 'iken-kaitei';
+const PLACE_MAX = 60;
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const form = document.querySelector<HTMLFormElement>('#iken-form');
+
+if (form) {
+  const { start = '', end = '', src = '', srcFallback = '', file: fileName = '', subject = '' } = form.dataset;
+  const isOpen = () => boshuState({ start, end }) === 'open';
+  const showState = () => {
+    document.querySelector<HTMLElement>('[data-iken-open]')!.hidden = !isOpen();
+    document.querySelector<HTMLElement>('[data-iken-closed]')!.hidden = isOpen();
+  };
+  showState();
+
+  const list = $<HTMLOListElement>('ops');
+  const status = $('iken-status');
+  const shareBox = $('iken-share');
+  const shareStatus = $('iken-share-status');
+  const items = () => [...list.querySelectorAll<HTMLElement>('[data-op]')];
+  const placeOf = (li: HTMLElement) => li.querySelector<HTMLInputElement>('[data-place]')!;
+  const textOf = (li: HTMLElement) => li.querySelector<HTMLTextAreaElement>('[data-text]')!;
+  const opinions = (): Opinion[] => items().map((li) => ({ place: placeOf(li).value, text: textOf(li).value }));
+
+  let made: File | null = null;
+  const changed = () => {
+    if (made) {
+      made = null;
+      shareBox.hidden = true;
+      status.textContent = '用紙を作ったあとに内容が変わりました。もう一度、用紙を作ってください。';
+    }
+  };
+  const save = () => {
+    try { sessionStorage.setItem(KEY, JSON.stringify(opinions())); } catch {}
+  };
+
+  const blank = items()[0].cloneNode(true) as HTMLElement;
+  let nextId = 2;
+  const renumber = () => {
+    const all = items();
+    all.forEach((li, i) => {
+      for (const n of li.querySelectorAll('[data-op-n]')) n.textContent = String(i + 1);
+      li.querySelector<HTMLElement>('[data-op-del]')!.hidden = all.length === 1;
+    });
+  };
+  const add = (o: Opinion = { place: '', text: '' }) => {
+    const li = blank.cloneNode(true) as HTMLElement;
+    const id = nextId++;
+    for (const el of li.querySelectorAll('[id], [for], [aria-describedby]')) {
+      for (const a of ['id', 'for', 'aria-describedby']) {
+        const v = el.getAttribute(a);
+        if (v) el.setAttribute(a, v.replace(/^(op-\w+-)1/, `$1${id}`));
+      }
+    }
+    placeOf(li).value = o.place;
+    textOf(li).value = o.text;
+    list.append(li);
+    renumber();
+    return li;
+  };
+
+  const restore = () => {
+    try {
+      const saved: unknown = JSON.parse(sessionStorage.getItem(KEY) ?? '[]');
+      if (!Array.isArray(saved) || !saved.length) return;
+      const clean = saved.map((o): Opinion => ({ place: String(o?.place ?? ''), text: String(o?.text ?? '') }));
+      const first = items()[0];
+      placeOf(first).value = clean[0].place;
+      textOf(first).value = clean[0].text;
+      for (const o of clean.slice(1)) add(o);
+    } catch {}
+  };
+  restore();
+
+  const place = new URLSearchParams(location.search).get('basho')?.slice(0, PLACE_MAX);
+  if (place && isOpen()) {
+    // 読み込み直しで同じ欄がまた足されないように、URL から外す
+    history.replaceState(history.state, '', location.pathname);
+    let li = items().find((x) => placeOf(x).value === place) ?? items().find((x) => !placeOf(x).value && !textOf(x).value);
+    if (li) placeOf(li).value = place;
+    else li = add({ place, text: '' });
+    save();
+    textOf(li).focus();
+  }
+
+  const setError = (el: HTMLElement, message: string) => {
+    const err = $(el.getAttribute('aria-describedby')!.split(' ').at(-1)!);
+    err.textContent = message;
+    err.hidden = !message;
+    if (message) el.setAttribute('aria-invalid', 'true');
+    else el.removeAttribute('aria-invalid');
+  };
+
+  form.addEventListener('input', (e) => {
+    const el = e.target as HTMLElement;
+    if (el.hasAttribute('aria-invalid')) setError(el, '');
+    changed();
+    save();
+  });
+  $('op-add').addEventListener('click', () => {
+    placeOf(add()).focus();
+    changed();
+    save();
+  });
+  list.addEventListener('click', (e) => {
+    const btn = (e.target as Element).closest('[data-op-del]');
+    const li = btn?.closest<HTMLElement>('[data-op]');
+    if (!li) return;
+    if (textOf(li).value.trim() && !confirm('この意見を消しますか？')) return;
+    const i = items().indexOf(li);
+    li.remove();
+    renumber();
+    items()[Math.min(i, items().length - 1)].querySelector<HTMLElement>('.op-h')!.focus();
+    changed();
+    save();
+  });
+
+  const input = (id: string) => $<HTMLInputElement>(`f-${id}`);
+  // 書かれていない・書き方の違う欄に知らせを出し、その欄を返す
+  const check = () => {
+    const bad: HTMLElement[] = [];
+    const need = (el: HTMLElement, message: string) => {
+      setError(el, message);
+      if (message) bad.push(el);
+    };
+    for (const li of items()) need(textOf(li), textOf(li).value.trim() ? '' : '意見を書いてください');
+    need(input('name'), input('name').value.trim() ? '' : '氏名か団体名を書いてください');
+    need(input('zip'), !input('zip').value.trim() || zipDigits(input('zip').value) ? '' : '郵便番号は7桁の数字で書いてください');
+    need(input('address'), input('address').value.trim() ? '' : '住所か所在地を書いてください');
+    const [tel, mail] = [input('tel').value.trim(), input('mail').value.trim()];
+    need(input('tel'), tel || mail ? '' : '電話番号かメールアドレスのどちらかを書いてください');
+    need(input('mail'), !mail || input('mail').validity.valid ? '' : 'メールアドレスの書き方を確かめてください');
+    return bad;
+  };
+
+  const download = (f: File) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(f);
+    a.download = f.name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    // すぐに消すと、保存が始まる前に無くなるブラウザがある
+    setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+  };
+
+  const makeBtn = $<HTMLButtonElement>('iken-make-btn');
+  makeBtn.addEventListener('click', async () => {
+    if (!isOpen()) return showState();
+    const bad = check();
+    if (bad.length) {
+      status.textContent = `確かめてほしい欄が${bad.length}か所あります。`;
+      bad[0].focus();
+      return;
+    }
+    const v: FormValues = {
+      name: input('name').value, person: input('person').value, zip: input('zip').value, address: input('address').value,
+      tel: input('tel').value, mail: input('mail').value, opinions: opinions(),
+    };
+    makeBtn.disabled = true;
+    try {
+      const parts = await getJsonOr<DocxParts>(src, srcFallback);
+      made = new File([zipStore(fillForm(parts, v))], fileName, { type: DOCX_TYPE });
+      download(made);
+      status.textContent = `「${fileName}」を作りました。保存されたことを確かめて、「4. メールに添付して送る」に進んでください。`;
+      shareStatus.textContent = '';
+      shareBox.hidden = !(matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [made] }));
+    } catch {
+      status.textContent = '用紙を作れませんでした。通信の状態を確かめて、もう一度押してください。';
+    } finally {
+      makeBtn.disabled = false;
+    }
+  });
+
+  $('iken-share-btn').addEventListener('click', async () => {
+    if (!made) return;
+    shareStatus.textContent = '';
+    try {
+      await navigator.share({ files: [made], title: subject });
+    } catch (e) {
+      // 自分で閉じたときは何も言わない。canShare が通っても、Word のファイルを渡せないブラウザがある
+      if ((e as DOMException).name !== 'AbortError') shareStatus.textContent = 'このブラウザでは渡せませんでした。「メールを開く」から、保存したファイルを添付してください。';
+    }
+  });
+}

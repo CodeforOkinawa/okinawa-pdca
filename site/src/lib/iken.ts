@@ -25,6 +25,23 @@ export const BOSHU_PAST = [
   { year: 2025, start: '2026-09-04', end: '2026-10-04' },
 ];
 
+// 基本計画の改定（案）への県民意見募集。用紙を作るページ（/iken/kaitei/）が使う。県の募集のページの記載による
+export const KAITEI_BOSHU = {
+  start: '2026-12-07',
+  end: '2027-01-06',
+  checked: '2026-12-25',
+  href: '/iken/kaitei/',
+  page: 'https://www.pref.okinawa.jp/kensei/kochokoho/1014932/1014936/1039425/1042211.html',
+  draft: 'https://www.pref.okinawa.jp/_res/projects/default_project/_page_/001/042/211/keikakukaiteian.pdf',
+  form: 'https://www.pref.okinawa.jp/_res/projects/default_project/_page_/001/042/211/youshiki.docx',
+  mail: 'aa010006@pref.okinawa.lg.jp',
+  subject: '新・沖縄21世紀ビジョン基本計画改定（案）に関する意見', // 県が決めた件名
+  body: '沖縄県 企画部 企画調整課 御中\n\n新・沖縄21世紀ビジョン基本計画改定（案）に関する意見を、添付の意見提出用紙のとおり提出します。\n',
+  fileName: '意見提出用紙.docx',
+};
+// 改定（案）の場所（ページと行）を入れて、用紙を作るページを開く URL
+export const kaiteiIkenHref = (place: string) => `${KAITEI_BOSHU.href}?basho=${encodeURIComponent(place)}`;
+
 // 県が公表した「県民意見の概要と県の考え方」のうち、結果のページからたどれるいちばん新しいもの（平成30年度対象。意見は2件）
 export const KANGAEKATA = { label: '平成30年度', count: 2, href: 'https://www.pref.okinawa.jp/kensei/shisaku/1014252/1014253/1019166.html' };
 

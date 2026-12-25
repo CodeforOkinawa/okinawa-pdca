@@ -1,4 +1,4 @@
-// リンクのコピーのボタン（data-copy に URL）。指標のシェアの枠（components/ShareMenu.astro）の「リンクをコピー」と、
+// コピーのボタン（data-copy に写す字。リンクでないものは data-copy-what にその名前）。指標のシェアの枠（components/ShareMenu.astro）の「リンクをコピー」と、
 // ページの終わりのシェアの枠のリンクのアイコン（components/Share.astro の copy）。
 // 押すと URL をクリップボードに入れ、2秒のあいだ data-copied を付ける（文字のボタンは .copy-label を「コピーしました」に、アイコンはチェックの印にする）。
 // 読み上げには、まわり（data-copy-box）の role="status" で伝える。クリップボードに書けないとき（権限が無いなど）は、まわりのリンクの欄があれば選んで写してもらう
@@ -11,6 +11,7 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>('button[data-copy
   const label = btn.querySelector<HTMLElement>('.copy-label');
   const text = label?.textContent ?? '';
   const tip = btn.dataset.tipValue;
+  const what = btn.dataset.copyWhat ?? 'リンク';
   const say = (s: string) => { if (status) status.textContent = s; };
   let timer = 0;
   btn.addEventListener('click', async () => {
@@ -19,14 +20,14 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>('button[data-copy
     } catch {
       if (input) {
         input.select();
-        say('リンクを選びました。コピーしてください');
-      } else say('リンクをコピーできませんでした');
+        say(`${what}を選びました。コピーしてください`);
+      } else say(`${what}をコピーできませんでした`);
       return;
     }
     btn.dataset.copied = '';
     if (label) label.textContent = 'コピーしました';
     if (tip) btn.dataset.tipValue = 'コピーしました';
-    say('リンクをコピーしました');
+    say(`${what}をコピーしました`);
     window.clearTimeout(timer);
     timer = window.setTimeout(() => {
       delete btn.dataset.copied;

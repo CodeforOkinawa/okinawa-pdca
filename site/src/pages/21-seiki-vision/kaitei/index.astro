@@ -13,7 +13,7 @@ import Diff from '../../../components/KaiteiDiff.astro';
 import HeadPop from '../../../components/HeadPop.astro';
 import { CHANGES, CHANGE_LABEL, KAITEI, STEPS, changeRuns, changedHeadings, rangeRef, rewriteOf, splitOf, wholeGroupOf, changedHeads, countChanges, kaiteiAnchor, kaiteiChapters, kaiteiHeadingText, lineRef, totalOf } from '../../../lib/kaitei.ts';
 import { KIHON_KEIKAKU, headingTag, splitNotes } from '../../../lib/honbun.ts';
-import { dayText } from '../../../lib/iken.ts';
+import { KAITEI_BOSHU, boshuState, dayText, kaiteiIkenHref, periodText } from '../../../lib/iken.ts';
 import { kaiteiMeta } from '../../../lib/describe.ts';
 import { planSourceLink, planSources } from '../../../lib/plans.ts';
 import type { KaiteiRow } from '../../../lib/types.ts';
@@ -28,6 +28,11 @@ const taisho = planSourceLink('kaitei', taishoSrc.id);
 const kihonSrc = planSources('kihon')[0];
 const pageHref = (page: number) => planSourceLink('kaitei', honbunSrc.id, page)?.href ?? '#';
 const oldHref = (page: number) => planSourceLink('kihon', kihonSrc.id, page)?.href ?? '#';
+
+const boshu = boshuState(KAITEI_BOSHU);
+// 意見提出用紙に書く場所。消す所は改定（案）に行が無いので、いまの計画のページで書く
+const ikenPlace = (b: KaiteiRow, draft: string | null, oldPages: string) =>
+  draft ?? (b.change === 'del' && b.old_printed ? `いまの計画の${oldPages}（改定（案）で削除）` : null);
 
 const stepDay = (s: (typeof STEPS)[number]) => (s.date ? dayText(s.date) : s.when ?? '');
 
@@ -68,6 +73,7 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
         このページでは、改定（案）の本文をいまの計画と比べて、足す・直す・消す所を示します。改定（案）は審議の中で変わることがあります。
       </p>
       <p class="head-meta small"><span><a href="#schedule">審議の予定</a>（パブリックコメントを含む）は、本文の後ろに載せています。</span></p>
+      {boshu === 'open' && <p>県は、改定（案）への意見を{dayText(KAITEI_BOSHU.end)}まで募集しています（パブリックコメント）。<a href={KAITEI_BOSHU.href}>意見提出用紙を作る</a></p>}
       <Says label="県による説明（基本計画 第8章 2⑵）">
         本計画の折り返しとなる５年以内に、３年ごとに策定する実施計画や毎年度実施するPDCA等を活用した計画の検証を行い、必要に応じて計画の改定等を行います。
       </Says>
@@ -146,6 +152,7 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
               const showMeta = changed && b.kind !== 'fig' && (!g || g.first === b);
               const draft = !changed ? null : many && b.change === 'add' ? rangeRef(g!.first, g!.last) : draftRef(b);
               const oldPages = many && g!.first.old_printed !== g!.last.old_printed ? `${g!.first.old_printed}〜${g!.last.old_printed}ページ` : `${b.old_printed}ページ`;
+              const place = showMeta && boshu === 'open' ? ikenPlace(b, draft, oldPages) : null;
               const popId = `kt-pop-${rowNo.get(b)}`;
               return (
                 <div class:list={['kt-b', b.kind, `c-${b.change}`, isHead && !heads.has(b.id) && 'quiet']} data-run={runs.run.get(b)}>
@@ -164,6 +171,7 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
                         {many && <p class="kt-pop-link small secondary">ここから見出し・段落 {g!.size}か所をまとめて{b.change === 'add' ? '足します' : '消します'}</p>}
                         {b.change === 'move' && b.moved_from && <p class="kt-pop-link small"><a href={`#${kaiteiAnchor(b.moved_from)}`}>動かした元へ</a></p>}
                         {b.change === 'del' && b.moved_to && <p class="kt-pop-link small"><a href={`#${kaiteiAnchor(b.moved_to)}`}>動かした先へ</a></p>}
+                        {place && <p class="kt-pop-link small"><a href={kaiteiIkenHref(place)}>この所への意見を書く</a></p>}
                         <button type="button" class="cp-close" aria-label="閉じる">×</button>
                       </div>
                     </>
@@ -250,15 +258,18 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
           );
         })}
       </ol>
-      <p class="small secondary">予定は第74回沖縄県振興審議会の資料（「計画改定に向けた今後のスケジュール」〔令和8年11月現在〕と「今後の調査審議の進め方について（案）」）と議事録によります。パブリックコメント、最終審議、改定計画の決定の時期は資料の図の月で、日は決まっていません。総合部会の資料と議事録は<ExtLink href={KAITEI.bukai}>総合部会のページ</ExtLink>に載ります。</p>
+      <p class="small secondary">予定は第74回沖縄県振興審議会の資料（「計画改定に向けた今後のスケジュール」〔令和8年11月現在〕と「今後の調査審議の進め方について（案）」）と議事録によります。パブリックコメント、最終審議、改定計画の決定の時期は資料の図の月です。総合部会の資料と議事録は<ExtLink href={KAITEI.bukai}>総合部会のページ</ExtLink>に載ります。</p>
     </section>
 
     <section aria-labelledby="iken">
       <SecHead id="iken">意見</SecHead>
       <p>
         審議会の委員と専門委員は、総合部会の部会長に意見書を出せます。意見書には改定（案）の場所を章・頁・行で書くので、このページでは変わる段落ごとに改定（案）の印字のページと行を添えています。
-        県は、総合部会の審議と並行して、改定（案）へのパブリックコメント（県民意見の募集）を行う予定です。県の資料の図では令和8年11月〜令和9年1月ごろで、期間はまだ決まっていません。
-        募集が始まると、県の<ExtLink href={KAITEI.boshu}>意見募集の案件の一覧（令和8年度）</ExtLink>に載ります。いつでも使える県の窓口は<a href="/iken/">意見を伝えたい人へ</a>にまとめています。
+      </p>
+      <p>
+        県は、改定（案）へのパブリックコメント（県民意見の募集）の期間を{periodText(KAITEI_BOSHU)}としています（<ExtLink href={KAITEI_BOSHU.page} after="）">県の募集のページ</ExtLink>。
+        {boshu === 'open' && <>県の意見提出用紙は、<a href={KAITEI_BOSHU.href}>基本計画の改定（案）に意見を出す</a>で、Word を使わずに作れます。本文の変わる所の札（「修正」など）を押すと、その場所を入れて書き始められます。募集中の改定（案）の本文は、このページの本文（諮問のときの資料）と同じです。</>}
+        いつでも使える県の窓口は<a href="/iken/">意見を伝えたい人へ</a>にまとめています。
       </p>
     </section>
 

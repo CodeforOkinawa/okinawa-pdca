@@ -33,6 +33,7 @@
   - 題名・説明文・SNS のカードの画像は指標のもので、`og:url` と `canonical` はシェア用のページ自身。開いた人はスクリプトでカードの場所へ移す（`layouts/Base.astro` の `jump`）。サーバーの転送（`_redirects`）にすると SNS も転送の先を読み、入っているページの画像になるので使わない。
   - 検索には載せず（noindex）、sitemap.xml にも入れない。公開した URL の一覧（`urls.txt`）には入れる。
 - 取組のページとシェア用のページの URL は名前の key のハッシュなので、名前が変わると URL も変わる（8章）。
+- 意見提出用紙（`/iken/kaitei/`）は県の Word の用紙に書き込んで作る。県が用紙・期間・宛先を変えたら、`src/assets/youshiki-kaitei.docx` を取り直し、`lib/iken.ts` の `KAITEI_BOSHU` と `lib/youshiki.ts` の `BOX` を直す。受付の状態はビルドした日で決まる所があるので、募集の始まりと終わりのあとに公開し直す。
 - 予算事業のページの URL は、最初の報告年度の予算事業名の key のハッシュ。あとの年度に名前が変わっても変わらない（つなぎ方は [data.md](data.md) の 9.6）。
 
 ## 5. くらしのテーマの定義

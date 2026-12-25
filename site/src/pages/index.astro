@@ -20,7 +20,7 @@ import { LINKS, SITE } from '../lib/links.ts';
 import { KIHON_KEIKAKU } from '../lib/honbun.ts';
 import ExtLink from '../components/ExtLink.astro';
 import SecHead from '../components/SecHead.astro';
-import { BOSHU, HASHTAG, boshuState, dayText } from '../lib/iken.ts';
+import { BOSHU, KAITEI_BOSHU, HASHTAG, boshuState, dayText } from '../lib/iken.ts';
 
 // ヒーローの3つの段（components/Ladder.astro）: 主要指標の達成状況・成果指標の達成率・主な取組の進捗状況の内訳。施策の判定のマス目も県全体の数（lib/heads.ts）
 const shuyou = getShuyouStatus();
@@ -48,6 +48,7 @@ const budgetRows = (['settled', 'estimate', 'initial'] as const).map((kind) => (
 const budgetCount = getBudgetProjects().length;
 // 県民意見募集（パブリックコメント）の受付の状態（ビルドした日で決まる）
 const boshu = boshuState();
+const kaitei = boshuState(KAITEI_BOSHU);
 ---
 <Base>
   <section class="hero sticker lift" aria-labelledby="hero-h">
@@ -126,9 +127,11 @@ const boshu = boshuState();
         {/* 募集の期間の外はパブリックコメントに触れず、いまできること（県の窓口・SNS）を書く。終わった募集は /iken/ に */}
         {boshu === 'open' && `${yearLong(BOSHU.year)}の結果への県民意見募集（パブリックコメント）を、${dayText(BOSHU.end)}まで受け付けています。`}
         {boshu === 'before' && `${yearLong(BOSHU.year)}の結果への県民意見募集（パブリックコメント）を、${dayText(BOSHU.start)}から受け付けます。`}
+        {kaitei === 'open' && `新・沖縄21世紀ビジョン基本計画の改定（案）への県民意見募集（パブリックコメント）を、${dayText(KAITEI_BOSHU.end)}まで受け付けています。`}
         県には、いつでも意見を送れる窓口があります。SNS で <strong>#{HASHTAG}</strong> を付けて話すこともできます。
       </p>
       <div class="iken-actions">
+        {kaitei === 'open' && <a class="pill-btn" href={KAITEI_BOSHU.href}>改定（案）に意見を出す<span aria-hidden="true">→</span></a>}
         <a class="pill-btn" href="/iken/">意見を伝えたい人へ<span aria-hidden="true">→</span></a>
         <Share link="top" label="このサイトを SNS でシェア" />
       </div>

@@ -28,6 +28,7 @@
 /future/4/
 /future/5/
 /iken/
+/iken/kaitei/
 /katsudou/1-1-a-1/61703e49/
 /katsudou/1-1-a-1/7f728b03/
 /katsudou/1-1-a-1/835a5e1c/

@@ -1,0 +1,199 @@
+---
+// 基本計画の改定（案）への県民意見募集に出す「意見提出用紙」（県の Word の用紙）を、Word を使わずにこの画面で作るページ（scripts/iken-form.ts）。
+// - 住所・氏名などはブラウザの外に出さない。スクリプトが動かないときに送信されて URL やサーバーに残らないよう、欄に name を付けず、送信のボタンも置かない
+// - 意見の例文や書き方の誘導は載せない（docs/design.md の1章）
+// - 受付の期間は、開いた日でも確かめる（ビルドした日のままだと、締め切りのあとも用紙を作れてしまうため）
+import Base from '../../layouts/Base.astro';
+import ExtLink from '../../components/ExtLink.astro';
+import SecHead from '../../components/SecHead.astro';
+import Says from '../../components/Says.astro';
+import { KAITEI_BOSHU as B, boshuState, dayText, periodText } from '../../lib/iken.ts';
+import { KAITEI } from '../../lib/kaitei.ts';
+import { ikenKaiteiMeta } from '../../lib/describe.ts';
+import { youshikiHash } from '../../lib/youshiki-template.ts';
+
+const meta = ikenKaiteiMeta();
+const open = boshuState(B) === 'open';
+const mailto = `mailto:${B.mail}?subject=${encodeURIComponent(B.subject)}&body=${encodeURIComponent(B.body.replace(/\n/g, '\r\n'))}`;
+const COPIES = [{ label: '宛先', value: B.mail }, { label: '件名', value: B.subject }];
+---
+<Base title={meta.title} description={meta.description}>
+  <h1>基本計画の改定（案）に意見を出す</h1>
+  <p class="lead">
+    県が募集している、{KAITEI.name}への意見（パブリックコメント）を出すためのページです。
+    ここで書いた内容から、県の「意見提出用紙」のファイルを作ります。Word は要りません。できたファイルを、自分のメールに添付して県に送ります。
+  </p>
+  <dl class="dl-rows">
+    <div><dt>募集期間</dt><dd>{periodText(B)}（電子メールは最終日までに届いたもの）</dd></div>
+    <div><dt>募集しているところ</dt><dd>沖縄県 企画部 企画調整課（<ExtLink href={B.page} after="）">県の募集のページ</ExtLink></dd></div>
+    <div><dt>改定（案）を読む</dt><dd><a href={KAITEI.href}>いまの計画と比べて読む（このサイト）</a>・<ExtLink href={B.draft}>改定（案）の PDF（県）</ExtLink></dd></div>
+  </dl>
+
+  <div class="sticker closed" data-iken-closed hidden={open}>
+    <p><strong>いまは受付の期間の外です。</strong>受付の期間は{periodText(B)}です。</p>
+    <p>いつでも使える県の窓口は、<a href="/iken/#madoguchi">意見を伝えたい人へ</a>にまとめています。</p>
+  </div>
+
+  <div data-iken-open hidden={!open}>
+    <p class="nojs sticker">この画面で用紙を作るには JavaScript が要ります。使えないときは、<ExtLink href={B.form}>県の意見提出用紙（Word）</ExtLink>に記入して、{B.mail} に送ってください。</p>
+    <Says who="!" class="privacy">
+      <p>書いた内容は、このサイトのサーバーには送りません。用紙はあなたの端末の中で作ります。意見の文だけは、ページを移っても消えないよう、このタブを閉じるまで端末に残します（氏名・住所・連絡先は残しません）。</p>
+    </Says>
+
+    <form class="iken-form" id="iken-form" autocomplete="on" novalidate
+      data-start={B.start} data-end={B.end} data-src={`/iken/youshiki-${youshikiHash()}.json`} data-src-fallback="/iken/youshiki.json" data-file={B.fileName} data-subject={B.subject}>
+      <section aria-labelledby="iken-text">
+        <SecHead id="iken-text">1. 意見を書く</SecHead>
+        <p>改定（案）のどこへの意見かを、ページと行で書きます。<a href={KAITEI.href}>改定（案）のページ</a>で、変わる所の「修正」「追加」などの札を押すと、場所を入れてここに戻れます。</p>
+        <ol class="ops" id="ops">
+          <li class="sticker op" data-op>
+            <div class="op-top">
+              <h3 class="op-h" tabindex="-1">意見<span data-op-n>1</span></h3>
+              <button type="button" class="line-btn" data-op-del hidden>消す<span class="sr-only">: 意見<span data-op-n>1</span></span></button>
+            </div>
+            <div class="field">
+              <label for="op-place-1">改定（案）のページ・行</label>
+              <p class="hint" id="op-place-1-hint">例: 18ページ 5行（全体への意見なら「全体」）</p>
+              <input type="text" id="op-place-1" data-place maxlength="60" autocomplete="off" aria-describedby="op-place-1-hint" />
+            </div>
+            <div class="field">
+              <label for="op-text-1">意見 <span class="must">必須</span></label>
+              <textarea id="op-text-1" data-text rows="7" autocomplete="off" aria-required="true" aria-describedby="op-text-1-err"></textarea>
+              <p class="err" id="op-text-1-err" hidden></p>
+            </div>
+          </li>
+        </ol>
+        <button type="button" class="button" id="op-add">別の所への意見を足す</button>
+      </section>
+
+      <section aria-labelledby="iken-who">
+        <SecHead id="iken-who">2. 氏名・住所・連絡先</SecHead>
+        <p>県の用紙で必須の項目です。県は、意見の内容を確かめる連絡に使うことがあり、公表はしないとしています。</p>
+        <div class="sticker who">
+          <div class="field">
+            <label for="f-name">氏名又は団体名 <span class="must">必須</span></label>
+            <input type="text" id="f-name" autocomplete="name" aria-required="true" aria-describedby="f-name-err" />
+            <p class="err" id="f-name-err" hidden></p>
+          </div>
+          <div class="field">
+            <label for="f-person">団体の場合: 担当者名</label>
+            <input type="text" id="f-person" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="f-zip">郵便番号</label>
+            <input type="text" id="f-zip" class="short" inputmode="numeric" autocomplete="postal-code" aria-describedby="f-zip-err" />
+            <p class="err" id="f-zip-err" hidden></p>
+          </div>
+          <div class="field">
+            <label for="f-address">住所又は所在地 <span class="must">必須</span></label>
+            <input type="text" id="f-address" autocomplete="street-address" aria-required="true" aria-describedby="f-address-err" />
+            <p class="err" id="f-address-err" hidden></p>
+          </div>
+          <fieldset class="contact">
+            <legend>連絡先 <span class="must">どちらか必須</span></legend>
+            <div class="field">
+              <label for="f-tel">電話番号</label>
+              <input type="tel" id="f-tel" autocomplete="tel" aria-describedby="f-tel-err" />
+              <p class="err" id="f-tel-err" hidden></p>
+            </div>
+            <div class="field">
+              <label for="f-mail">メールアドレス</label>
+              <input type="email" id="f-mail" autocomplete="email" aria-describedby="f-mail-err" />
+              <p class="err" id="f-mail-err" hidden></p>
+            </div>
+          </fieldset>
+        </div>
+      </section>
+
+      <section aria-labelledby="iken-make">
+        <SecHead id="iken-make">3. 用紙を作る</SecHead>
+        <p>押すと、記入した意見提出用紙（{B.fileName}）が端末に保存されます。</p>
+        <button type="button" class="pill-btn" id="iken-make-btn">意見提出用紙を作って保存する</button>
+        <p class="make-status" id="iken-status" role="status"></p>
+        <p class="small secondary">LINE や X などのアプリの中で開いていると、保存できないことがあります。そのときは Safari や Chrome で開き直してください。</p>
+      </section>
+    </form>
+
+    <section class="send" aria-labelledby="iken-send">
+      <SecHead id="iken-send">4. メールに添付して送る</SecHead>
+      <div class="sticker">
+        <ol class="steps">
+          <li>
+            <p>メールを開きます。宛先・件名・本文が入った状態で開きます。</p>
+            <Fragment set:html="<!--email_off-->" />
+            <p><a class="pill-btn" href={mailto}>メールを開く</a></p>
+            <Fragment set:html="<!--/email_off-->" />
+          </li>
+          <li><p><strong>保存した「{B.fileName}」を添付します。</strong>ファイルは自動では付きません。</p></li>
+          <li><p>用紙の中身と添付を確かめて、送信します。</p></li>
+        </ol>
+        <div class="share" id="iken-share" hidden>
+          <p>スマートフォンでは、ファイルを付けたままメールのアプリに渡せることがあります。宛先は入らないので、下の「コピー」で貼り付けてください。</p>
+          <button type="button" class="button" id="iken-share-btn">用紙を付けてアプリに渡す</button>
+          <p class="make-status" id="iken-share-status" role="status"></p>
+        </div>
+        <Fragment set:html="<!--email_off-->" />
+        <div class="copies">
+          <p>メールが開かないとき（Gmail などをブラウザで使っているとき）は、宛先と件名を写して使ってください。</p>
+          <dl>
+            {COPIES.map((c) => (
+              <div data-copy-box>
+                <dt>{c.label}</dt>
+                <dd><span class="copy-val">{c.value}</span> <button type="button" class="line-btn" data-copy={c.value} data-copy-what={c.label}><span class="copy-label">コピー</span><span class="sr-only">: {c.label}</span></button><span class="sr-only" role="status"></span></dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <Fragment set:html="<!--/email_off-->" />
+      </div>
+      <p class="small secondary">郵送でも出せます（{dayText(B.end, false)}の消印まで有効）。用紙を印刷して、〒900-8570 沖縄県那覇市泉崎1-2-2 沖縄県企画部 企画調整課 企画班 へ送ります。</p>
+    </section>
+  </div>
+
+  <section aria-labelledby="after">
+    <SecHead id="after">意見のゆくえ</SecHead>
+    <p>県は、寄せられた意見の概要と県の考え方を、後日、県のホームページで公表するとしています。意見を出した人への直接の回答はありません。</p>
+    <p class="small secondary">募集の期間・出し方・宛先は<ExtLink href={B.page}>県の募集のページ</ExtLink>（{dayText(B.checked)}に確認）によります。用紙は、そこにある県の<ExtLink href={B.form}>意見提出様式（Word）</ExtLink>に、書いた内容を入れたものです。このサイトは県のものではありません。</p>
+  </section>
+</Base>
+
+<style>
+  .closed, .nojs { max-width: 46em; }
+  :global(html.js) .nojs { display: none; }
+  :global(html:not(.js)) :is(.iken-form, .send, .privacy) { display: none; }
+  .privacy { max-width: 46em; margin: 16px 0; }
+  .iken-form, .send { max-width: 46em; }
+  .ops { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 14px; }
+  .op-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
+  .op-h { margin: 0; font-size: 1.05rem; }
+  .who { display: grid; }
+  .field { display: grid; gap: 4px; margin: 0 0 14px; }
+  .field label, .contact legend { font-weight: 700; }
+  .field p { margin: 0; }
+  .hint { font-size: 0.875rem; color: var(--ink-2); }
+  /* 字は 16px にする（小さくすると、iPhone で押したときに画面が拡大されるため） */
+  .field input, .field textarea {
+    font: inherit; font-size: 1rem; color: var(--ink); background: var(--paper); border: 2px solid var(--line); border-radius: 12px;
+    padding: 8px 12px; min-height: 44px; width: 100%; min-width: 0;
+  }
+  .field textarea { resize: vertical; line-height: 1.7; }
+  .field .short { max-width: 10em; }
+  .field [aria-invalid="true"] { border-style: dashed; border-width: 3px; }
+  .err { font-size: 0.9375rem; font-weight: 700; }
+  .err::before { content: "！"; content: "！" / ""; }
+  .must { display: inline-block; font-size: 0.75rem; line-height: 1.5; padding: 0 8px; margin-left: 4px; border: 1.5px solid var(--line); border-radius: 6px; }
+  .contact { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .contact legend { padding: 0; margin-bottom: 8px; }
+  .contact .field { padding-left: 14px; border-left: 3px solid var(--hair); }
+  .make-status { font-weight: 700; margin: 10px 0; }
+  .make-status:empty { display: none; }
+  .steps { margin: 0; padding-left: 1.4em; }
+  .steps li + li { margin-top: 10px; }
+  .steps p { margin: 0 0 8px; }
+  .share, .copies { border-top: 1.5px solid var(--hair); margin-top: 14px; padding-top: 14px; }
+  .share p, .copies p { margin: 0 0 10px; }
+  .copies dl { display: grid; gap: 10px; margin: 0; }
+  .copies dt { font-weight: 700; font-size: 0.875rem; }
+  .copies dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  .copy-val { overflow-wrap: anywhere; }
+</style>
