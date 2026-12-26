@@ -91,8 +91,28 @@ if (form) {
     textOf(items().find((li) => placeOf(li).value === place)!).focus();
   }
 
+  // 確かめてほしい欄の一覧。直した欄から消える
+  const badList = $('iken-bad');
+  const showBad = () => {
+    const bad = [...form.querySelectorAll<HTMLElement>('[aria-invalid]')];
+    badList.replaceChildren(...bad.map((el) => {
+      const a = document.createElement('a');
+      const op = el.closest<HTMLElement>('[data-op]');
+      a.href = `#${el.id}`;
+      a.textContent = `${op ? `意見${items().indexOf(op) + 1}: ` : ''}${errorOf(el).textContent}`;
+      a.addEventListener('click', (e) => { e.preventDefault(); el.focus(); });
+      const li = document.createElement('li');
+      li.append(a);
+      return li;
+    }));
+    badList.hidden = !bad.length;
+    if (bad.length) status.textContent = `確かめてほしい欄が${bad.length}か所あります`;
+    else if (status.classList.contains('bad')) status.textContent = '';
+    status.classList.toggle('bad', !!bad.length);
+  };
+  const errorOf = (el: HTMLElement) => $(el.getAttribute('aria-describedby')!.split(' ').at(-1)!);
   const setError = (el: HTMLElement, message: string) => {
-    const err = $(el.getAttribute('aria-describedby')!.split(' ').at(-1)!);
+    const err = errorOf(el);
     err.textContent = message;
     err.hidden = !message;
     if (message) el.setAttribute('aria-invalid', 'true');
@@ -102,6 +122,9 @@ if (form) {
   form.addEventListener('input', (e) => {
     const el = e.target as HTMLElement;
     if (el.hasAttribute('aria-invalid')) setError(el, '');
+    // 電話番号とメールアドレスはどちらかでよいので、メールアドレスを書いたら電話番号の知らせも消す
+    if (el.id === 'f-mail') setError(input('tel'), '');
+    if (!badList.hidden) showBad();
     changed();
     save();
   });
@@ -119,6 +142,7 @@ if (form) {
     if (dir < 0) other.before(li);
     else other.after(li);
     renumber();
+    if (!badList.hidden) showBad();
     // 端まで動くと押したボタンが押せなくなるので、反対のボタンに移す
     (moveBtn(li, dir).disabled ? moveBtn(li, -dir) : moveBtn(li, dir)).focus();
     $('op-status').textContent = `${items().indexOf(li) + 1}番目に動かしました`;
@@ -138,6 +162,7 @@ if (form) {
     const i = items().indexOf(li);
     li.remove();
     renumber();
+    if (!badList.hidden) showBad();
     items()[Math.min(i, items().length - 1)].querySelector<HTMLElement>('.op-h')!.focus();
     changed();
     save();
@@ -146,6 +171,8 @@ if (form) {
   $('op-clear').addEventListener('click', () => {
     if (!confirm('意見の下書きを全部消しますか？')) return;
     show([]);
+    setError(textOf(items()[0]), '');
+    if (!badList.hidden) showBad();
     save();
     placeOf(items()[0]).focus();
   });
@@ -183,11 +210,8 @@ if (form) {
   makeBtn.addEventListener('click', async () => {
     if (!isOpen()) return showState();
     const bad = check();
-    if (bad.length) {
-      status.textContent = `確かめてほしい欄が${bad.length}か所あります。`;
-      bad[0].focus();
-      return;
-    }
+    showBad();
+    if (bad.length) return bad[0].focus();
     const v: FormValues = {
       name: input('name').value, person: input('person').value, zip: input('zip').value, address: input('address').value,
       tel: input('tel').value, mail: input('mail').value, opinions: opinions(),
@@ -197,7 +221,7 @@ if (form) {
       const parts = await getJsonOr<DocxParts>(src, srcFallback);
       made = new File([zipStore(fillForm(parts, v))], fileName, { type: DOCX_TYPE });
       download(made);
-      status.textContent = `「${fileName}」を作りました。保存されたことを確かめて、「4. メールに添付して送る」に進んでください。`;
+      status.textContent = `「${fileName}」を作りました。保存されたことを確かめて、「5. メールに添付して送る」に進んでください。`;
       shareStatus.textContent = '';
       shareBox.hidden = !(matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [made] }));
     } catch {

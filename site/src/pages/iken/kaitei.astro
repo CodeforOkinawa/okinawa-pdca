@@ -26,16 +26,27 @@ const COPIES = [{ label: '宛先', value: B.mail }, { label: '件名', value: B.
   <dl class="dl-rows">
     <div><dt>募集期間</dt><dd>{periodText(B)}（電子メールは最終日までに届いたもの）</dd></div>
     <div><dt>募集しているところ</dt><dd>沖縄県 企画部 企画調整課（<ExtLink href={B.page} after="）">県の募集のページ</ExtLink></dd></div>
-    <div><dt>改定（案）を読む</dt><dd><a href={KAITEI.href}>いまの計画と比べて読む（このサイト）</a>・<ExtLink href={B.draft}>改定（案）の PDF（県）</ExtLink></dd></div>
   </dl>
 
   <div class="sticker closed" data-iken-closed hidden={open}>
     <p><strong>いまは受付の期間の外です。</strong>受付の期間は{periodText(B)}です。</p>
+    <p><a href={KAITEI.href}>改定（案）をいまの計画と比べて読む</a></p>
     <p>いつでも使える県の窓口は、<a href="/iken/#madoguchi">意見を伝えたい人へ</a>にまとめています。</p>
   </div>
 
   <div data-iken-open hidden={!open}>
     <p class="nojs sticker">この画面で用紙を作るには JavaScript が要ります。使えないときは、<ExtLink href={B.form}>県の意見提出用紙（Word）</ExtLink>に記入して、{B.mail} に送ってください。</p>
+    <section class="read" aria-labelledby="iken-read">
+      <SecHead id="iken-read">1. 改定（案）を読む</SecHead>
+      <div class="sticker">
+        <p>このサイトのページでは、足す・直す・消す所を、いまの計画と比べて読めます。変わる所の「修正」「追加」などの札を押すと、その場所を意見の用紙に足せます。</p>
+        <div class="read-actions">
+          <a class="pill-btn" href={KAITEI.href}>いまの計画と比べて読む<span aria-hidden="true">→</span></a>
+          <ExtLink class="button" href={B.draft}>改定（案）の PDF（県）</ExtLink>
+        </div>
+      </div>
+    </section>
+
     <Says who="!" class="privacy">
       <p>書いた内容は、このサイトのサーバーには送りません。用紙はあなたの端末の中で作ります。意見の下書きだけは、続きを書けるようにこの端末（ブラウザ）に残します。氏名・住所・連絡先は残しません。</p>
     </Says>
@@ -43,8 +54,8 @@ const COPIES = [{ label: '宛先', value: B.mail }, { label: '件名', value: B.
     <form class="iken-form" id="iken-form" autocomplete="on" novalidate
       data-start={B.start} data-end={B.end} data-src={`/iken/youshiki-${youshikiHash()}.json`} data-src-fallback="/iken/youshiki.json" data-file={B.fileName} data-subject={B.subject}>
       <section aria-labelledby="iken-text">
-        <SecHead id="iken-text">1. 意見を書く</SecHead>
-        <p>改定（案）のどこへの意見かを、ページと行で書きます。<a href={KAITEI.href}>改定（案）のページ</a>で、変わる所の「修正」「追加」などの札を押すと、読みながら場所をここに足していけます。</p>
+        <SecHead id="iken-text">2. 意見を書く</SecHead>
+        <p>改定（案）のどこへの意見かを、ページと行で書きます。改定（案）のページで足した場所は、下の欄に入っています。</p>
         <ol class="ops" id="ops">
           <li class="sticker op" data-op>
             <div class="op-top">
@@ -62,20 +73,20 @@ const COPIES = [{ label: '宛先', value: B.mail }, { label: '件名', value: B.
             </div>
             <div class="field">
               <label for="op-text-1">意見 <span class="must">必須</span></label>
-              <textarea id="op-text-1" data-text rows="7" autocomplete="off" aria-required="true" aria-describedby="op-text-1-err"></textarea>
+              <textarea id="op-text-1" data-text rows="7" placeholder="この所の記述について、思うこと、その理由、こう書いてほしいという案など" autocomplete="off" aria-required="true" aria-describedby="op-text-1-err"></textarea>
               <p class="err" id="op-text-1-err" hidden></p>
             </div>
           </li>
         </ol>
         <span class="sr-only" role="status" id="op-status"></span>
         <div class="op-actions">
-          <button type="button" class="button" id="op-add">別の所への意見を足す</button>
+          <button type="button" class="button" id="op-add">意見を足す</button>
           <button type="button" class="line-btn" id="op-clear">意見の下書きを全部消す</button>
         </div>
       </section>
 
       <section aria-labelledby="iken-who">
-        <SecHead id="iken-who">2. 氏名・住所・連絡先</SecHead>
+        <SecHead id="iken-who">3. 氏名・住所・連絡先</SecHead>
         <p>県の用紙で必須の項目です。県は、意見の内容を確かめる連絡に使うことがあり、公表はしないとしています。</p>
         <div class="sticker who">
           <div class="field">
@@ -114,16 +125,17 @@ const COPIES = [{ label: '宛先', value: B.mail }, { label: '件名', value: B.
       </section>
 
       <section aria-labelledby="iken-make">
-        <SecHead id="iken-make">3. 用紙を作る</SecHead>
+        <SecHead id="iken-make">4. 用紙を作る</SecHead>
         <p>押すと、記入した意見提出用紙（{B.fileName}）が端末に保存されます。</p>
         <button type="button" class="pill-btn" id="iken-make-btn">意見提出用紙を作って保存する</button>
         <p class="make-status" id="iken-status" role="status"></p>
+        <ul class="bad-list" id="iken-bad" aria-label="確かめてほしい欄" hidden></ul>
         <p class="small secondary">LINE や X などのアプリの中で開いていると、保存できないことがあります。そのときは Safari や Chrome で開き直してください。</p>
       </section>
     </form>
 
     <section class="send" aria-labelledby="iken-send">
-      <SecHead id="iken-send">4. メールに添付して送る</SecHead>
+      <SecHead id="iken-send">5. メールに添付して送る</SecHead>
       <div class="sticker">
         <ol class="steps">
           <li>
@@ -170,7 +182,11 @@ const COPIES = [{ label: '宛先', value: B.mail }, { label: '件名', value: B.
   :global(html.js) .nojs { display: none; }
   :global(html:not(.js)) :is(.iken-form, .send, .privacy) { display: none; }
   .privacy { max-width: 46em; margin: 16px 0; }
-  .iken-form, .send { max-width: 46em; }
+  .read, .iken-form, .send { max-width: 46em; }
+  .read p { margin-top: 0; }
+  .read-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  /* 外部リンクの印は字のすぐ後ろに置く（.button のすき間が、最後の1字の前に空くため） */
+  .read-actions :global(a.button) { gap: 0; }
   .ops { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 14px; }
   .op-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
   .op-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
@@ -187,11 +203,16 @@ const COPIES = [{ label: '宛先', value: B.mail }, { label: '件名', value: B.
     font: inherit; font-size: 1rem; color: var(--ink); background: var(--paper); border: 2px solid var(--line); border-radius: 12px;
     padding: 8px 12px; min-height: 44px; width: 100%; min-width: 0;
   }
+  .field textarea::placeholder { color: var(--ink-2); opacity: 1; }
   .field textarea { resize: vertical; line-height: 1.7; }
   .field .short { max-width: 10em; }
-  .field [aria-invalid="true"] { border-style: dashed; border-width: 3px; }
-  .err { font-size: 0.9375rem; font-weight: 700; }
+  .field [aria-invalid="true"] { border-color: var(--error); border-width: 3px; background: var(--error-fill); }
+  .field .err { justify-self: start; margin-top: 4px; padding: 4px 12px; border-radius: 8px; background: var(--error-fill); color: var(--error); font-size: 0.9375rem; font-weight: 700; }
   .err::before { content: "！"; content: "！" / ""; }
+  .make-status.bad { color: var(--error); }
+  .make-status.bad::before { content: "！"; content: "！" / ""; }
+  .bad-list { margin: 0 0 14px; padding: 10px 16px 10px 2.2em; border: 2px solid var(--error); border-radius: 12px; background: var(--error-fill); }
+  .bad-list :global(a) { display: inline-block; padding: 4px 0; color: var(--error); font-weight: 700; }
   .must { display: inline-block; font-size: 0.75rem; line-height: 1.5; padding: 0 8px; margin-left: 4px; border: 1.5px solid var(--line); border-radius: 6px; }
   .contact { border: 0; margin: 0; padding: 0; min-width: 0; }
   .contact legend { padding: 0; margin-bottom: 8px; }

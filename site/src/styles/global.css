@@ -31,6 +31,8 @@
      （年度の札の --sky より緑寄りにして見分ける） */
   --ins-fill: #fff1b8;
   --del-fill: #cdeef5;
+  /* 入力の欄の書きもれ・まちがい（/iken/kaitei/）。状態の色（--critical）は大幅遅れの意味なので、分けておく */
+  --error: #c0263f; --error-fill: #fde8ec;
   --lilac: #e8defc;
   --pink: #ffe0ef;
   --sand: #f3ead2;
@@ -87,7 +89,7 @@
   color-scheme: dark;
   --bg: #0f1330; --paper: #1a1f45; --ink: #f1f3ff; --ink-2: #b9bfe4; --line: #aab3ff; --shadow: #05071a;
   --pop: #8197ff; --pop-ink: #0f1330; --pop-fill: #4552a8; --sky: #1d2b5c; --lilac: #2a2257; --pink: #3d2240; --sand: #3a3324; --grid: #2c3260; --hair: #3a4280;
-  --link: #a9b8ff; --muted: #8e94c0; --ins-fill: #4a4320; --del-fill: #1d4450;
+  --link: #a9b8ff; --muted: #8e94c0; --ins-fill: #4a4320; --del-fill: #1d4450; --error: #ff9aa9; --error-fill: #47212c;
   --wave-1: #221d4e; --wave-2: #18234f; --wave-3: #1d2b5c;
   --good: #4dc8ba; --warning: #dec44c; --warning-edge: #dec44c; --serious: #eb9259; --critical: #e07081; --critical-edge: #e07081; --none: #8c91a5;
   --blank: #434755; --blank-edge: #878b9c;
