@@ -1,4 +1,6 @@
 // 基本計画の改定（案）の本文で文を選ぶと、選んだ所の下に「引用して意見を書く」「引用をコピー」を出す（pages/21-seiki-vision/kaitei/index.astro の #kt-quote）。
+//  - 指で選ぶ端末では、選んだ所のそばに標準のメニュー（コピー・調べるなど。サイトからは消せない）が出るので、重ならないように画面の下に出し
+//    （docked。そのあいだ「前の変更・次の変更」の行は隠す）、写すのは標準のメニューに任せる
 //  - 引くのは改定（案）の文。重ねて見せている消す字は除く。消す字やいまの計画の文だけを選んだときは、それを断りを付けて引く
 //  - 場所は、選んだ文のある段落のページと行（data-ref）。段落の中の何行目かまでは、データに無いので分からない
 import { KAITEI_BOSHU, boshuState } from '../lib/iken.ts';
@@ -15,6 +17,7 @@ if (doc && body && box) {
   const copy = box.querySelector<HTMLButtonElement>('#kt-quote-copy')!;
   const done = box.querySelector<HTMLElement>('#kt-quote-done')!;
   if (write) write.hidden = boshuState(KAITEI_BOSHU) !== 'open';
+  const touch = matchMedia('(pointer: coarse)');
 
   interface Quote { place: string; line: string }
   let quote: Quote | null = null;
@@ -47,6 +50,7 @@ if (doc && body && box) {
 
   const hide = () => {
     box.hidden = true;
+    doc.classList.remove('quoting');
     quote = null;
   };
   const show = () => {
@@ -64,7 +68,14 @@ if (doc && body && box) {
     quote = next;
     box.querySelector('.kt-quote-place')!.textContent = next.place;
     box.hidden = false;
-    // 選んだ所の下に置く（スマホの標準のメニューは上に出る）。下に貼り付く行に隠れないようにする
+    box.classList.toggle('docked', touch.matches);
+    doc.classList.toggle('quoting', touch.matches);
+    copy.hidden = touch.matches && !!write && !write.hidden;
+    if (touch.matches) {
+      box.style.top = box.style.left = '';
+      return;
+    }
+    // 選んだ所の下に置く。下に貼り付く行に隠れないようにする
     const r = [...range.getClientRects()].at(-1) ?? range.getBoundingClientRect();
     const base = doc.getBoundingClientRect();
     const bar = doc.querySelector('.kt-jump')?.getBoundingClientRect().height ?? 0;
@@ -87,7 +98,10 @@ if (doc && body && box) {
   });
   for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => { setTimeout(() => { pressing = false; }, 400); });
   box.addEventListener('mousedown', (e) => e.preventDefault());
-  document.addEventListener('pointerdown', (e) => { if (!box.hidden && !box.contains(e.target as Node)) hide(); });
+  // 指でスクロールし始めただけでは消さない（選んだ所は残っている）
+  document.addEventListener('pointerdown', (e) => {
+    if (!box.hidden && !box.contains(e.target as Node) && (e.pointerType === 'mouse' || getSelection()?.isCollapsed)) hide();
+  });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
 
   write?.addEventListener('click', () => {

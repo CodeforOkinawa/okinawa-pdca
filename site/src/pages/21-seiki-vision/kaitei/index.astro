@@ -4,7 +4,7 @@
 // 表示の切り替え（重ねて・改定（案）だけ・左右に並べて、変わる所だけ・全文）は本物の radio で、CSS の :has() だけで効く（スクリプトは要らない）。
 // 左右に並べるための2列（.kt-split）は、変わった段落ごとに重ねた形（.kt-merged）と別に書き出しておき、選んだほうだけを出す。
 // :has() の無いブラウザでは、切り替えは効かず、全文を重ねて見せる。いまの計画だけを読むときは基本計画の本文のページを使う。
-// 「前の変更・次の変更」（scripts/kaitei.ts）は、続けて変わるかたまりを1つの所として移る（lib/kaitei.ts の changeRuns）
+// 目次は scripts/kaitei-toc.ts。「前の変更・次の変更」（scripts/kaitei.ts）は、続けて変わるかたまりを1つの所として移る（lib/kaitei.ts の changeRuns）
 import Base from '../../../layouts/Base.astro';
 import ExtLink from '../../../components/ExtLink.astro';
 import SecHead from '../../../components/SecHead.astro';
@@ -250,13 +250,24 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
         <p class="small" id="kt-quote-done" role="status"></p>
       </div>
       {/* 本文のあいだ画面の下に貼り付けるため、本文の後ろに置く（スクリプトが動かないときは出さない） */}
-      <nav class="kt-jump sticker" aria-label="変わる所を移る">
+      <nav class="kt-jump sticker" aria-label="本文の中を移る">
+        <button type="button" class="kt-toc-open" aria-haspopup="dialog"><span class="kt-toc-word">目次</span><span class="kt-now small"></span></button>
         <button type="button" class="kt-go-prev line-btn" disabled>前の変更</button>
         <span class="kt-pos small" role="status"><span class="kt-pos-label">変わる所 </span><span class="kt-pos-n">{runs.count}か所</span></span>
         <button type="button" class="kt-go-next line-btn">次の変更</button>
-        {boshu === 'open' && <a class="kt-iken small" href={KAITEI_BOSHU.href} hidden>意見の用紙（<span class="kt-iken-n">0</span>件）を開く</a>}
+        {boshu === 'open' && <a class="kt-iken small" href={KAITEI_BOSHU.href} hidden><span class="kt-wide">意見の</span>用紙（<span class="kt-iken-n">0</span>件）<span class="kt-wide">を開く</span></a>}
         {boshu === 'open' && <span class="sr-only" role="status" id="kt-iken-status"></span>}
       </nav>
+      <dialog class="kt-toc" id="kt-toc" aria-labelledby="kt-toc-h">
+        <div class="kt-toc-in">
+          <div class="kt-toc-top">
+            <p class="kt-toc-h" id="kt-toc-h">本文の目次</p>
+            <button type="button" class="line-btn kt-toc-close">閉じる</button>
+          </div>
+          <p class="kt-toc-partial small">変わる所のある見出しだけを並べています。<button type="button" class="kt-btn kt-toc-all">全文の目次にする</button></p>
+          <nav class="kt-tree" aria-label="本文の見出し"></nav>
+        </div>
+      </dialog>
     </section>
 
     <section aria-labelledby="schedule">
@@ -384,6 +395,10 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
     padding: 8px 12px; background: var(--paper); border: 2.5px solid var(--line); border-radius: 14px; box-shadow: 4px 4px 0 var(--shadow);
   }
   .kt-quote p { margin: 0; flex-basis: 100%; }
+  .kt-quote p:empty { display: none; }
+  .kt-quote.docked { position: fixed; left: 8px; right: 8px; bottom: calc(12px + env(safe-area-inset-bottom)); width: auto; max-width: none; justify-content: space-between; }
+  .kt-quote.docked p:first-child { flex: 1 1 7em; }
+  .kt-doc.quoting .kt-jump { visibility: hidden; }
   :global(:root:not(.js)) .kt-pop[hidden] { display: block; position: static; width: auto; margin: 4px 0; padding: 0; border: 0; box-shadow: none; background: none; }
   :global(:root:not(.js)) .kt-pop::before, :global(:root:not(.js)) .kt-pop :is(.cp-head, .cp-close) { display: none; }
   .kt-body :global(a.kt-pg) { float: right; clear: right; margin: 0.35em 0 0.2em 12px; font-size: 0.75rem; line-height: 1.4; color: var(--muted); text-decoration-color: var(--hair); }
@@ -433,6 +448,30 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
   .kt-jump.off { visibility: hidden; }
   .kt-pos { text-align: center; font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
   .kt-iken { white-space: nowrap; }
+  .kt-toc-open {
+    flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 2px 14px 2px 4px; font: inherit; color: var(--ink); text-align: left;
+    background: var(--paper); border: 2px solid var(--line); border-radius: 999px; cursor: pointer;
+  }
+  .kt-toc-open:hover { background: var(--sky); }
+  .kt-toc-word { flex: none; padding: 3px 12px; border-radius: 999px; background: var(--pop-fill); font-family: var(--font-display); font-weight: 700; font-size: 0.9375rem; }
+  .kt-now { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kt-toc { width: min(44em, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 48px - var(--safe-top)); padding: 0; color: var(--ink); background: var(--paper); border: 2.5px solid var(--line); border-radius: 18px; overscroll-behavior: contain; }
+  .kt-toc::backdrop { background: rgb(5 7 26 / 0.45); }
+  .kt-toc-in { padding: 0 20px 20px; }
+  .kt-toc-top { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 0 8px; background: var(--paper); border-bottom: 1.5px solid var(--hair); }
+  .kt-toc-h { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; }
+  .kt-tree :global(ol) { list-style: none; margin: 0; padding: 0; }
+  .kt-tree :global(li > ol) { grid-column: 1 / -1; margin: 0 0 4px 8px; padding-left: 10px; border-left: 1.5px solid var(--hair); }
+  .kt-tree :global(li) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; margin: 0; }
+  .kt-tree :global(ol[hidden]) { display: none; }
+  .kt-tree :global(a) { padding: 8px; border-radius: 8px; color: var(--ink); text-decoration: none; line-height: 1.5; font-size: 0.9375rem; }
+  .kt-tree :global(a:hover) { background: var(--sky); }
+  .kt-tree :global(.lv1 > a) { font-family: var(--font-display); font-weight: 700; font-size: 1rem; }
+  .kt-tree :global(a[aria-current]) { border: 2px solid var(--line); padding: 6px; font-weight: 700; background: var(--sky); }
+  .kt-tree :global(li > button) { width: 44px; height: 40px; font: inherit; font-weight: 700; color: var(--ink); background: none; border: 0; border-radius: 8px; cursor: pointer; }
+  .kt-tree :global(li > button:hover) { background: var(--sky); }
+  .kt-tree :global(li > button)::before { content: "＋"; }
+  .kt-tree :global(li > button[aria-expanded="true"])::before { content: "－"; }
   .kt-b.here { outline: 3px solid var(--pop); outline-offset: 6px; border-radius: 4px; }
   .kt-b:focus { outline: none; }
   .kt-b.here:focus { outline: 3px solid var(--pop); }
@@ -446,7 +485,12 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
     .kt-h { scroll-margin-top: 16px; }
     /* 右下の「ページの先頭へ」と重ならないよう、右を空ける */
     .kt-jump { margin-right: 60px; flex-wrap: wrap; }
-    .kt-iken { flex-basis: 100%; text-align: center; }
+    .kt-toc-open { flex-basis: 0; order: -2; }
+    .kt-iken { order: -2; }
+    .kt-iken .kt-wide { display: none; }
+    /* 目次と用紙の行、前後の変更の行の2段にする */
+    .kt-pos { flex: 1; }
+    .kt-jump::before { content: ""; order: -1; flex-basis: 100%; }
     .kt-pos-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .kt-count th, .kt-count td { padding: 6px 4px; font-size: 0.875rem; }
     .kt-count td, .kt-count thead th:not(:first-child) { width: 3em; }
