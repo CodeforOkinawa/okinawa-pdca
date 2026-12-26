@@ -32,7 +32,7 @@ const oldHref = (page: number) => planSourceLink('kihon', kihonSrc.id, page)?.hr
 const boshu = boshuState(KAITEI_BOSHU);
 // 意見提出用紙に書く場所。消す所は改定（案）に行が無いので、いまの計画のページで書く
 const ikenPlace = (b: KaiteiRow, draft: string | null, oldPages: string) =>
-  (b.change === 'del' ? null : draft) ?? (b.change === 'del' && b.old_printed ? `いまの計画の${oldPages}（改定（案）で削除）` : null);
+  draft ?? (b.change === 'del' && b.old_printed ? `いまの計画の${oldPages}（改定（案）で削除）` : null);
 
 const stepDay = (s: (typeof STEPS)[number]) => (s.date ? dayText(s.date) : s.when ?? '');
 
@@ -121,7 +121,7 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
     <section aria-labelledby="honbun" class="kt-doc">
       <SecHead id="honbun">本文</SecHead>
       <p>改定（案）の本文です。足す字には下線を、消す字には取り消し線を引き、段落ごとに改定（案）の印字のページと行を添えています。</p>
-      <p>{boshu === 'open' ? '変わる所の「意見を書く」を押すと、その場所を意見の用紙に足せます。文をなぞって選ぶと、その文を引用して足せます。' : '文をなぞって選ぶと、ページと行を付けて引用をコピーできます。'}</p>
+      <p>{boshu === 'open' ? '変わる所の札（「修正」など）を押すと、ページと行をコピーしたり、その場所を意見の用紙に足したりできます。' : '変わる所の札（「修正」など）を押すと、ページと行をコピーできます。'}</p>
       <div class="kt-tools sticker">
         <fieldset class="fgroup">
           <legend class="fgroup-label">表示</legend>
@@ -156,21 +156,13 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
               const place = showMeta ? ikenPlace(b, draft, oldPages) : null;
               const popId = `kt-pop-${rowNo.get(b)}`;
               return (
-                <div class:list={['kt-b', b.kind, `c-${b.change}`, isHead && !heads.has(b.id) && 'quiet']} data-run={runs.run.get(b)} data-ref={ikenPlace(b, lineRef(b), `${b.old_printed}ページ`)}>
+                <div class:list={['kt-b', b.kind, `c-${b.change}`, isHead && !heads.has(b.id) && 'quiet']} data-run={runs.run.get(b)}>
                   {pageMarks.has(b) && b.page && <ExtLink class="kt-pg" href={pageHref(b.page)} title={`改定（案）の PDF の ${b.page}ページ目`}>{b.printed}ページ</ExtLink>}
                   {showMeta && (
                     <>
-                      <div class="kt-meta small" data-copy-box>
+                      <p class="kt-meta small">
                         <button type="button" class:list={['kt-tag', b.change]} data-pop aria-expanded="false" aria-controls={popId}>{CHANGE_LABEL[b.change as Exclude<typeof b.change, 'same'>]}<span class="kt-caret" aria-hidden="true">▾</span></button>
-                        {place && (
-                          <span class="kt-act">
-                            <span class="kt-place">{place}</span>
-                            <button type="button" class="kt-btn kt-copy" data-copy={place} data-copy-what="場所"><span class="copy-label">コピー</span><span class="sr-only">: {place}</span></button>
-                            <span class="sr-only" role="status"></span>
-                            {boshu === 'open' && <span class="kt-write"><a class="kt-btn" href={kaiteiIkenHref(place)} data-iken-place={place}>意見を書く<span class="sr-only">: {place}</span></a><span class="kt-iken-added" hidden>✓ 用紙に足しました（<a href={KAITEI_BOSHU.href}>開く</a>）</span></span>}
-                          </span>
-                        )}
-                      </div>
+                      </p>
                       <div class="cellpop kt-pop" id={popId} role="group" aria-label="県の資料での場所" hidden>
                         <p class="cp-head"><span class="cp-term">県の資料での場所</span></p>
                         <dl class="cp-vals kt-pop-vals">
@@ -180,6 +172,14 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
                         {many && <p class="kt-pop-link small secondary">ここから見出し・段落 {g!.size}か所をまとめて{b.change === 'add' ? '足します' : '消します'}</p>}
                         {b.change === 'move' && b.moved_from && <p class="kt-pop-link small"><a href={`#${kaiteiAnchor(b.moved_from)}`}>動かした元へ</a></p>}
                         {b.change === 'del' && b.moved_to && <p class="kt-pop-link small"><a href={`#${kaiteiAnchor(b.moved_to)}`}>動かした先へ</a></p>}
+                        {place && (
+                          <div class="kt-act" data-copy-box>
+                            <span class="kt-place">{place}</span>
+                            <button type="button" class="kt-btn kt-copy" data-copy={place} data-copy-what="場所"><span class="copy-label">コピー</span><span class="sr-only">: ページと行</span></button>
+                            <span class="sr-only" role="status"></span>
+                            {boshu === 'open' && <span class="kt-write"><a class="kt-btn" href={kaiteiIkenHref(place)} data-iken-place={place}>この所への意見を書く</a><span class="kt-iken-added small" hidden>✓ 用紙に足しました（<a href={KAITEI_BOSHU.href}>用紙を開く</a>）</span></span>}
+                          </div>
+                        )}
                         <button type="button" class="cp-close" aria-label="閉じる">×</button>
                       </div>
                     </>
@@ -243,19 +243,12 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
           </section>
         ))}
       </div>
-      <div class="kt-quote" id="kt-quote" role="group" aria-label="選んだ文" hidden>
-        <p class="small"><span class="kt-quote-place"></span><span class="secondary"> の文を</span></p>
-        {boshu === 'open' && <button type="button" class="pill-btn" id="kt-quote-write">引用して意見を書く</button>}
-        <button type="button" class="button" id="kt-quote-copy">引用をコピー</button>
-        <p class="small" id="kt-quote-done" role="status"></p>
-      </div>
       {/* 本文のあいだ画面の下に貼り付けるため、本文の後ろに置く（スクリプトが動かないときは出さない） */}
       <nav class="kt-jump sticker" aria-label="本文の中を移る">
         <button type="button" class="kt-toc-open" aria-haspopup="dialog"><span class="kt-toc-word">目次</span><span class="kt-now small"></span></button>
         <button type="button" class="kt-go-prev line-btn" disabled>前の変更</button>
         <span class="kt-pos small" role="status"><span class="kt-pos-label">変わる所 </span><span class="kt-pos-n">{runs.count}か所</span></span>
         <button type="button" class="kt-go-next line-btn">次の変更</button>
-        {boshu === 'open' && <a class="kt-iken small" href={KAITEI_BOSHU.href} hidden><span class="kt-wide">意見の</span>用紙（<span class="kt-iken-n">0</span>件）<span class="kt-wide">を開く</span></a>}
         {boshu === 'open' && <span class="sr-only" role="status" id="kt-iken-status"></span>}
       </nav>
       <dialog class="kt-toc" id="kt-toc" aria-labelledby="kt-toc-h">
@@ -295,7 +288,7 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
       </p>
       <p>
         県は、改定（案）へのパブリックコメント（県民意見の募集）の期間を{periodText(KAITEI_BOSHU)}としています（<ExtLink href={KAITEI_BOSHU.page} after="）">県の募集のページ</ExtLink>。
-        {boshu === 'open' && <>県の意見提出用紙は、<a href={KAITEI_BOSHU.href}>基本計画の改定（案）に意見を出す</a>で、Word を使わずに作れます。本文の変わる所の「意見を書く」を押すか、文をなぞって選ぶと、読みながら用紙に足していけます。募集中の改定（案）の本文は、このページの本文（諮問のときの資料）と同じです。</>}
+        {boshu === 'open' && <>県の意見提出用紙は、<a href={KAITEI_BOSHU.href}>基本計画の改定（案）に意見を出す</a>で、Word を使わずに作れます。本文の変わる所の札（「修正」など）を押すと、読みながらその場所を用紙に足していけます。募集中の改定（案）の本文は、このページの本文（諮問のときの資料）と同じです。</>}
         いつでも使える県の窓口は<a href="/iken/">意見を伝えたい人へ</a>にまとめています。
       </p>
     </section>
@@ -378,9 +371,12 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
   .kt-pop { z-index: 30; }
   .kt-pop-vals { flex-direction: column; gap: 2px; }
   .kt-pop-link { margin: 6px 0 0; }
-  /* 札の横に、場所（ページと行）と、写す・意見を書くのボタンをいつも出す（吹き出しの中だと気づきにくいため） */
-  .kt-act { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-  .kt-place { user-select: all; -webkit-user-select: all; font-variant-numeric: tabular-nums; }
+  .kt-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+  .kt-write { flex-basis: 100%; }
+  .kt-place {
+    flex: 1; min-width: 0; font-size: 0.9375rem; line-height: 1.5; background: var(--bg); border: 1.5px solid var(--hair); border-radius: 8px; padding: 5px 10px;
+    user-select: all; -webkit-user-select: all; font-variant-numeric: tabular-nums;
+  }
   .kt-btn {
     display: inline-flex; align-items: center; min-height: 32px; padding: 2px 12px; font: inherit; font-size: 0.8125rem; font-weight: 700; color: var(--ink);
     background: var(--paper); border: 1.5px solid var(--line); border-radius: 999px; cursor: pointer; text-decoration: none; white-space: nowrap;
@@ -388,17 +384,6 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
   a.kt-btn { background: var(--pop-fill); }
   .kt-btn:hover { background: var(--sky); }
   :global(:root:not(.js)) .kt-copy { display: none; }
-  /* 文を選んだときに、選んだ所の下に出す箱（scripts/iken-quote.ts） */
-  .kt-doc { position: relative; }
-  .kt-quote {
-    position: absolute; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; width: max-content; max-width: min(30em, calc(100vw - 16px));
-    padding: 8px 12px; background: var(--paper); border: 2.5px solid var(--line); border-radius: 14px; box-shadow: 4px 4px 0 var(--shadow);
-  }
-  .kt-quote p { margin: 0; flex-basis: 100%; }
-  .kt-quote p:empty { display: none; }
-  .kt-quote.docked { position: fixed; left: 8px; right: 8px; bottom: calc(12px + env(safe-area-inset-bottom)); width: auto; max-width: none; justify-content: space-between; }
-  .kt-quote.docked p:first-child { flex: 1 1 7em; }
-  .kt-doc.quoting .kt-jump { visibility: hidden; }
   :global(:root:not(.js)) .kt-pop[hidden] { display: block; position: static; width: auto; margin: 4px 0; padding: 0; border: 0; box-shadow: none; background: none; }
   :global(:root:not(.js)) .kt-pop::before, :global(:root:not(.js)) .kt-pop :is(.cp-head, .cp-close) { display: none; }
   .kt-body :global(a.kt-pg) { float: right; clear: right; margin: 0.35em 0 0.2em 12px; font-size: 0.75rem; line-height: 1.4; color: var(--muted); text-decoration-color: var(--hair); }
@@ -447,7 +432,6 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
   /* 本文の箱が画面に入るまでは出さない（切り替えの箱に重ならないように。scripts/kaitei.ts） */
   .kt-jump.off { visibility: hidden; }
   .kt-pos { text-align: center; font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
-  .kt-iken { white-space: nowrap; }
   .kt-toc-open {
     flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 2px 14px 2px 4px; font: inherit; color: var(--ink); text-align: left;
     background: var(--paper); border: 2px solid var(--line); border-radius: 999px; cursor: pointer;
@@ -485,18 +469,14 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
     .kt-h { scroll-margin-top: 16px; }
     /* 右下の「ページの先頭へ」と重ならないよう、右を空ける */
     .kt-jump { margin-right: 60px; flex-wrap: wrap; }
-    .kt-toc-open { flex-basis: 0; order: -2; }
-    .kt-iken { order: -2; }
-    .kt-iken .kt-wide { display: none; }
-    /* 目次と用紙の行、前後の変更の行の2段にする */
+    .kt-toc-open { flex-basis: 100%; }
     .kt-pos { flex: 1; }
-    .kt-jump::before { content: ""; order: -1; flex-basis: 100%; }
     .kt-pos-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .kt-count th, .kt-count td { padding: 6px 4px; font-size: 0.875rem; }
     .kt-count td, .kt-count thead th:not(:first-child) { width: 3em; }
   }
   @media print {
-    .kt-tools, .kt-jump, .kt-btn, .kt-iken-added, .kt-quote { display: none; }
+    .kt-tools, .kt-jump, .kt-btn, .kt-iken-added { display: none; }
     .kt-body { border: 0; padding: 0; }
   }
 </style>

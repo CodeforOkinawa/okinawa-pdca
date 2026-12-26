@@ -4,7 +4,7 @@
 //  - 用紙を作ったあとに書き直したら、古い用紙を送らないように、作り直すよう知らせる
 import { boshuState } from '../lib/iken.ts';
 import { DOCX_TYPE, fillForm, zipDigits, zipStore, type DocxParts, type FormValues, type Opinion } from '../lib/youshiki.ts';
-import { PLACE_MAX, addPlace, onDraftChange, onlyQuotes, readDraft, writeDraft } from '../lib/iken-draft.ts';
+import { PLACE_MAX, addPlace, onDraftChange, readDraft, writeDraft } from '../lib/iken-draft.ts';
 import { getJsonOr } from './fetch-json.ts';
 import { moving } from './motion.ts';
 
@@ -185,7 +185,7 @@ if (form) {
       setError(el, message);
       if (message) bad.push(el);
     };
-    for (const li of items()) need(textOf(li), !onlyQuotes(textOf(li).value) ? '' : textOf(li).value.trim() ? '引用のあとに、意見を書いてください' : items().length > 1 ? '意見を書いてください。書かないときは、上の「消す」で欄を消してください' : '意見を書いてください');
+    for (const li of items()) need(textOf(li), textOf(li).value.trim() ? '' : items().length > 1 ? '意見を書いてください。書かないときは、上の「消す」で欄を消してください' : '意見を書いてください');
     need(input('name'), input('name').value.trim() ? '' : '氏名か団体名を書いてください');
     need(input('zip'), !input('zip').value.trim() || zipDigits(input('zip').value) ? '' : '郵便番号は7桁の数字で書いてください');
     need(input('address'), input('address').value.trim() ? '' : '住所か所在地を書いてください');

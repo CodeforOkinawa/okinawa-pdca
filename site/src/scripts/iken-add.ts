@@ -1,27 +1,22 @@
-// 基本計画の改定（案）のページの「意見を書く」。ページを移らずに、意見の下書き（lib/iken-draft.ts）に場所を足し、
-// 足した所には「足しました」と用紙へのリンクを、下に貼り付く行には下書きの件数を出す。
+// 基本計画の改定（案）のページの「この所への意見を書く」。ページを移らずに、意見の下書き（lib/iken-draft.ts）に場所を足し、足した所には「足しました」と用紙へのリンクを出す。
 // 新しいタブで開いたとき・下書きを残せないブラウザでは、リンクのまま用紙のページへ場所を渡す（?basho=）
 import { KAITEI_BOSHU, boshuState } from '../lib/iken.ts';
 import { addPlace, onDraftChange, readDraft, writeDraft } from '../lib/iken-draft.ts';
 
 const links = [...document.querySelectorAll<HTMLAnchorElement>('a[data-iken-place]')];
-const count = document.querySelector<HTMLElement>('.kt-iken');
 const status = document.querySelector<HTMLElement>('#kt-iken-status');
 
-if (links.length && count && status) {
+if (links.length && status) {
   const open = boshuState(KAITEI_BOSHU) === 'open';
   const added = (a: HTMLElement) => a.parentElement!.querySelector<HTMLElement>('.kt-iken-added')!;
   const render = () => {
-    const list = readDraft();
-    const places = new Set(list.map((o) => o.place));
+    const places = new Set(readDraft().map((o) => o.place));
     for (const a of links) {
       const has = places.has(a.dataset.ikenPlace!);
       a.hidden = has;
       added(a).hidden = !has;
       a.parentElement!.hidden = !open;
     }
-    count.hidden = !open || !list.length;
-    count.querySelector('.kt-iken-n')!.textContent = String(list.length);
   };
   for (const a of links) {
     a.addEventListener('click', (e) => {
@@ -35,6 +30,5 @@ if (links.length && count && status) {
     });
   }
   onDraftChange(render);
-  document.addEventListener('iken-draft', render);
   render();
 }

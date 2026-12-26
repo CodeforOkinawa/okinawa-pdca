@@ -29,7 +29,6 @@ import './toc.ts';
 import './honbun.ts';
 import './kaitei.ts';
 import './iken-add.ts';
-import './iken-quote.ts';
 import './kaitei-toc.ts';
 import './iken-form.ts';
 import './pop-toggle.ts';
