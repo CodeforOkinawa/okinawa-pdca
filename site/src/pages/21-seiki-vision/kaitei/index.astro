@@ -152,7 +152,7 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
               const showMeta = changed && b.kind !== 'fig' && (!g || g.first === b);
               const draft = !changed ? null : many && b.change === 'add' ? rangeRef(g!.first, g!.last) : draftRef(b);
               const oldPages = many && g!.first.old_printed !== g!.last.old_printed ? `${g!.first.old_printed}〜${g!.last.old_printed}ページ` : `${b.old_printed}ページ`;
-              const place = showMeta && boshu === 'open' ? ikenPlace(b, draft, oldPages) : null;
+              const place = showMeta ? ikenPlace(b, draft, oldPages) : null;
               const popId = `kt-pop-${rowNo.get(b)}`;
               return (
                 <div class:list={['kt-b', b.kind, `c-${b.change}`, isHead && !heads.has(b.id) && 'quiet']} data-run={runs.run.get(b)}>
@@ -171,7 +171,14 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
                         {many && <p class="kt-pop-link small secondary">ここから見出し・段落 {g!.size}か所をまとめて{b.change === 'add' ? '足します' : '消します'}</p>}
                         {b.change === 'move' && b.moved_from && <p class="kt-pop-link small"><a href={`#${kaiteiAnchor(b.moved_from)}`}>動かした元へ</a></p>}
                         {b.change === 'del' && b.moved_to && <p class="kt-pop-link small"><a href={`#${kaiteiAnchor(b.moved_to)}`}>動かした先へ</a></p>}
-                        {place && <p class="kt-pop-link small"><a href={kaiteiIkenHref(place)} data-iken-place={place}>この所への意見を書く</a><span class="kt-iken-added" hidden>意見の用紙に足しました（<a href={KAITEI_BOSHU.href}>用紙を開く</a>）</span></p>}
+                        {place && (
+                          <div class="kt-copy" data-copy-box>
+                            <span class="kt-copy-val">{place}</span>
+                            <button type="button" class="line-btn" data-copy={place} data-copy-what="場所"><span class="copy-label">コピー</span><span class="sr-only">: ページと行</span></button>
+                            <span class="sr-only" role="status"></span>
+                          </div>
+                        )}
+                        {place && boshu === 'open' && <p class="kt-pop-link small"><a href={kaiteiIkenHref(place)} data-iken-place={place}>この所への意見を書く</a><span class="kt-iken-added" hidden>意見の用紙に足しました（<a href={KAITEI_BOSHU.href}>用紙を開く</a>）</span></p>}
                         <button type="button" class="cp-close" aria-label="閉じる">×</button>
                       </div>
                     </>
@@ -353,6 +360,13 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
   .kt-pop { z-index: 30; }
   .kt-pop-vals { flex-direction: column; gap: 2px; }
   .kt-pop-link { margin: 6px 0 0; }
+  .kt-copy { display: flex; gap: 6px; margin-top: 10px; }
+  /* 押すと全部を選ぶ（ボタンを使わずに写す人のため） */
+  .kt-copy-val {
+    flex: 1; min-width: 0; align-self: center; user-select: all; -webkit-user-select: all; font-size: 0.9375rem; line-height: 1.5;
+    background: var(--bg); border: 1.5px solid var(--hair); border-radius: 8px; padding: 6px 10px;
+  }
+  .kt-copy .line-btn { align-self: center; }
   :global(:root:not(.js)) .kt-pop[hidden] { display: block; position: static; width: auto; margin: 4px 0; padding: 0; border: 0; box-shadow: none; background: none; }
   :global(:root:not(.js)) .kt-pop::before, :global(:root:not(.js)) .kt-pop :is(.cp-head, .cp-close) { display: none; }
   .kt-body :global(a.kt-pg) { float: right; clear: right; margin: 0.35em 0 0.2em 12px; font-size: 0.75rem; line-height: 1.4; color: var(--muted); text-decoration-color: var(--hair); }

@@ -49,7 +49,11 @@ const COPIES = [{ label: '宛先', value: B.mail }, { label: '件名', value: B.
           <li class="sticker op" data-op>
             <div class="op-top">
               <h3 class="op-h" tabindex="-1">意見<span data-op-n>1</span></h3>
-              <button type="button" class="line-btn" data-op-del hidden>消す<span class="sr-only">: 意見<span data-op-n>1</span></span></button>
+              <div class="op-btns" data-op-btns hidden>
+                <button type="button" class="line-btn" data-op-move="-1">上へ<span class="sr-only">: 意見<span data-op-n>1</span></span></button>
+                <button type="button" class="line-btn" data-op-move="1">下へ<span class="sr-only">: 意見<span data-op-n>1</span></span></button>
+                <button type="button" class="line-btn" data-op-del>消す<span class="sr-only">: 意見<span data-op-n>1</span></span></button>
+              </div>
             </div>
             <div class="field">
               <label for="op-place-1">改定（案）のページ・行</label>
@@ -63,6 +67,7 @@ const COPIES = [{ label: '宛先', value: B.mail }, { label: '件名', value: B.
             </div>
           </li>
         </ol>
+        <span class="sr-only" role="status" id="op-status"></span>
         <div class="op-actions">
           <button type="button" class="button" id="op-add">別の所への意見を足す</button>
           <button type="button" class="line-btn" id="op-clear">意見の下書きを全部消す</button>
@@ -169,6 +174,8 @@ const COPIES = [{ label: '宛先', value: B.mail }, { label: '件名', value: B.
   .ops { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 14px; }
   .op-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
   .op-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
+  .op-btns { display: flex; gap: 6px; }
+  .op-btns .line-btn:disabled { opacity: 0.45; cursor: default; }
   .op-h { margin: 0; font-size: 1.05rem; }
   .who { display: grid; }
   .field { display: grid; gap: 4px; margin: 0 0 14px; }

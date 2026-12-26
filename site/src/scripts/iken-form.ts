@@ -6,6 +6,7 @@ import { boshuState } from '../lib/iken.ts';
 import { DOCX_TYPE, fillForm, zipDigits, zipStore, type DocxParts, type FormValues, type Opinion } from '../lib/youshiki.ts';
 import { PLACE_MAX, addPlace, onDraftChange, readDraft, writeDraft } from '../lib/iken-draft.ts';
 import { getJsonOr } from './fetch-json.ts';
+import { moving } from './motion.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const form = document.querySelector<HTMLFormElement>('#iken-form');
@@ -41,11 +42,14 @@ if (form) {
 
   const blank = items()[0].cloneNode(true) as HTMLElement;
   let nextId = 2;
+  const moveBtn = (li: HTMLElement, dir: number) => li.querySelector<HTMLButtonElement>(`[data-op-move="${dir}"]`)!;
   const renumber = () => {
     const all = items();
     all.forEach((li, i) => {
       for (const n of li.querySelectorAll('[data-op-n]')) n.textContent = String(i + 1);
-      li.querySelector<HTMLElement>('[data-op-del]')!.hidden = all.length === 1;
+      li.querySelector<HTMLElement>('[data-op-btns]')!.hidden = all.length === 1;
+      moveBtn(li, -1).disabled = i === 0;
+      moveBtn(li, 1).disabled = i === all.length - 1;
     });
   };
   const add = () => {
@@ -106,7 +110,27 @@ if (form) {
     changed();
     save();
   });
+  // 隣の意見と入れ替える。用紙にもこの順で入る
+  const move = (li: HTMLElement, dir: number) => {
+    const other = items()[items().indexOf(li) + dir];
+    if (!other) return;
+    const pair = [li, other];
+    const from = pair.map((x) => x.getBoundingClientRect().top + scrollY);
+    if (dir < 0) other.before(li);
+    else other.after(li);
+    renumber();
+    // 端まで動くと押したボタンが押せなくなるので、反対のボタンに移す
+    (moveBtn(li, dir).disabled ? moveBtn(li, -dir) : moveBtn(li, dir)).focus();
+    $('op-status').textContent = `${items().indexOf(li) + 1}番目に動かしました`;
+    if (moving()) {
+      pair.forEach((x, i) => x.animate([{ transform: `translateY(${from[i] - x.getBoundingClientRect().top - scrollY}px)` }, {}], { duration: 200, easing: 'ease-out' }));
+    }
+    changed();
+    save();
+  };
   list.addEventListener('click', (e) => {
+    const mover = (e.target as Element).closest<HTMLElement>('[data-op-move]');
+    if (mover) return move(mover.closest<HTMLElement>('[data-op]')!, Number(mover.dataset.opMove));
     const btn = (e.target as Element).closest('[data-op-del]');
     const li = btn?.closest<HTMLElement>('[data-op]');
     if (!li) return;
