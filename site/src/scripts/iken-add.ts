@@ -1,4 +1,4 @@
-// 基本計画の改定（案）のページの「この所への意見を書く」。ページを移らずに、意見の下書き（lib/iken-draft.ts）に場所を足し、
+// 基本計画の改定（案）のページの「意見を書く」。ページを移らずに、意見の下書き（lib/iken-draft.ts）に場所を足し、
 // 足した所には「足しました」と用紙へのリンクを、下に貼り付く行には下書きの件数を出す。
 // 新しいタブで開いたとき・下書きを残せないブラウザでは、リンクのまま用紙のページへ場所を渡す（?basho=）
 import { KAITEI_BOSHU, boshuState } from '../lib/iken.ts';
@@ -35,5 +35,6 @@ if (links.length && count && status) {
     });
   }
   onDraftChange(render);
+  document.addEventListener('iken-draft', render);
   render();
 }
