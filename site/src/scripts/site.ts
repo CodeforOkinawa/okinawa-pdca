@@ -29,6 +29,7 @@ import './toc.ts';
 import './honbun.ts';
 import './kaitei.ts';
 import './kaitei-toc.ts';
+import './iken-form.ts';
 import './pop-toggle.ts';
 import './menu.ts';
 import './to-top.ts';

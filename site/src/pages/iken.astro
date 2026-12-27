@@ -7,10 +7,11 @@ import Says from '../components/Says.astro';
 import SecHead from '../components/SecHead.astro';
 import { yearLong } from '../lib/data.ts';
 import { LINKS, PROJECT } from '../lib/links.ts';
-import { BOSHU, BOSHU_PAST, KANGAEKATA, GOIKENBAKO, HASHTAG, TAG_PAGES, boshuState, dayText, periodText } from '../lib/iken.ts';
+import { BOSHU, KAITEI_BOSHU, BOSHU_PAST, KANGAEKATA, GOIKENBAKO, HASHTAG, TAG_PAGES, boshuState, dayText, periodText } from '../lib/iken.ts';
 
 // 受付中かどうかはビルドした日で決まる（lib/iken.ts）。箱の中は募集の告知として書き、終わったら上に「終了しました」の張り紙を貼る
 const state = boshuState();
+const kaitei = boshuState(KAITEI_BOSHU);
 const STATE_LABEL: Partial<Record<ReturnType<typeof boshuState>, string>> = { before: '受付前', open: '受付中' };
 const [ey, em, ed] = BOSHU.end.split('-').map(Number);
 const endText = `${ey}年${em}月${ed}日`;
@@ -23,6 +24,22 @@ const endText = `${ey}年${em}月${ed}日`;
 
   <section aria-labelledby="boshu">
     <SecHead id="boshu">パブリックコメント（県民意見募集）</SecHead>
+    {kaitei !== 'closed' && (
+      <div class="sticker boshu kaitei">
+        <div class="boshu-top">
+          <span class:list={['state', `state-${kaitei}`]}>{STATE_LABEL[kaitei]}</span>
+          <span class="boshu-name">新・沖縄21世紀ビジョン基本計画の改定（案）への県民意見募集</span>
+        </div>
+        <dl class="dl-rows">
+          <div><dt>募集期間</dt><dd>{periodText(KAITEI_BOSHU)}</dd></div>
+          <div><dt>募集しているところ</dt><dd>沖縄県 企画部 企画調整課</dd></div>
+          <div><dt>出し方</dt><dd>県の「意見提出用紙」で、電子メール・郵送</dd></div>
+        </dl>
+        {kaitei === 'open' && <p>意見提出用紙は、Word を使わずにこのサイトの画面で作れます。できたファイルを、自分のメールに添付して送ります。</p>}
+        {kaitei === 'open' && <p><a class="pill-btn" href={KAITEI_BOSHU.href}>意見提出用紙を作る<span aria-hidden="true">→</span></a></p>}
+        <p class="small"><ExtLink href={KAITEI_BOSHU.page}>県の募集のページ</ExtLink>・<a href="/21-seiki-vision/kaitei/">改定（案）の本文をいまの計画と比べて読む</a></p>
+      </div>
+    )}
     <div class="sticker boshu">
       <div class="boshu-top">
         {STATE_LABEL[state] && <span class:list={['state', `state-${state}`]}>{STATE_LABEL[state]}</span>}
@@ -74,7 +91,7 @@ const endText = `${ey}年${em}月${ed}日`;
       <strong>沖縄県PDCAの担当</strong>（企画部 企画調整課）: 報告書の内容についての問い合わせは、<ExtLink href={LINKS.kikakuChousei}>企画調整課の問い合わせフォーム</ExtLink>から送れます。
     </li>
   </ul>
-  <p class="small secondary">このサイトは県のものではないので、このサイトから県へ意見を送ることはできません。</p>
+  <p class="small secondary">このサイトは県のものではないので、このサイトから県へ意見を直接送ることはできません。</p>
 
   <SecHead id="sns">SNS で話す <span class="tag-word">#{HASHTAG}</span></SecHead>
   <p>
@@ -97,6 +114,7 @@ const endText = `${ey}年${em}月${ed}日`;
 
 <style>
   .boshu { max-width: 46em; }
+  .kaitei { margin-bottom: 20px; }
   .boshu-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
   .boshu-name { font-family: var(--font-display); font-weight: 700; }
   .state {
