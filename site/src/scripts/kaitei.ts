@@ -3,6 +3,8 @@
 //    所の中で見えている最初のかたまりへ移る（改定（案）だけでは、消すだけの所は数えない）
 //  - 移った先のかたまりに印（here）を付けてフォーカスを移し、「変わる所 3 / 120」を知らせる（role="status"。スマホの幅では「変わる所」を読み上げだけにする）
 //  - 上に貼り付いた切り替えの箱の下に来るように動かす。同じ所の近くはなめらかに、動きを減らす設定ではすぐ移る
+//  - 動いている途中は、画面の位置ではなく向かっている先（goal）を基準に、次の所と番号を決める。続けて押したら、なめらかな動きを
+//    やり直さずにすぐ移る（途中の位置から探すと、同じ所へ向かい直してかくつくため）
 //  - 下に貼り付く行は、本文の箱が画面に入るまで隠す（off）
 //  - 「左右に並べて」を選んだまま 900px 以下に狭めたら、「変更を重ねて」に戻す
 import { moving } from './motion.ts';
@@ -41,12 +43,24 @@ if (doc && prev && next && pos) {
     return i;
   };
   let here: HTMLElement | null = null;
+  let goal: HTMLElement | null = null;
+  let settle = 0;
+  const arrive = () => {
+    clearTimeout(settle);
+    goal = null;
+    update();
+  };
+  // スクロールが 150ms 止まったら着いたとみなす
+  const waitArrive = () => {
+    clearTimeout(settle);
+    settle = window.setTimeout(arrive, 150);
+  };
   const update = () => {
     const list = stops();
-    const i = currentIndex(list);
+    const i = goal ? list.indexOf(goal) + 1 : currentIndex(list);
     const y = line();
-    prev.disabled = !list.some((b) => b.getBoundingClientRect().top < y - 4);
-    next.disabled = !list.some((b) => b.getBoundingClientRect().top > y + 4);
+    prev.disabled = goal ? i <= 1 : !list.some((b) => b.getBoundingClientRect().top < y - 4);
+    next.disabled = goal ? i >= list.length : !list.some((b) => b.getBoundingClientRect().top > y + 4);
     pos.textContent = i ? `${i} / ${list.length}` : `${list.length}か所`;
     // 本文の箱の頭が画面の下の端近くに来るまでは、下に貼り付く行を出さない
     bar?.classList.toggle('off', !!body && body.getBoundingClientRect().top > innerHeight - 160);
@@ -54,7 +68,9 @@ if (doc && prev && next && pos) {
   const go = (dir: 1 | -1) => {
     const list = stops();
     const y = line();
-    const target = dir > 0
+    const again = !!goal;
+    const target = goal ? list[list.indexOf(goal) + dir]
+      : dir > 0
       ? list.find((b) => b.getBoundingClientRect().top > y + 4)
       : [...list].reverse().find((b) => b.getBoundingClientRect().top < y - 4);
     if (!target) return;
@@ -63,8 +79,11 @@ if (doc && prev && next && pos) {
     target.classList.add('here');
     target.tabIndex = -1;
     const top = target.getBoundingClientRect().top - y;
-    window.scrollBy({ top, behavior: moving() && Math.abs(top) < innerHeight * 2 ? 'smooth' : 'instant' });
+    window.scrollBy({ top, behavior: !again && moving() && Math.abs(top) < innerHeight * 2 ? 'smooth' : 'instant' });
     target.focus({ preventScroll: true });
+    goal = target;
+    waitArrive();
+    update();
   };
   prev.addEventListener('click', () => go(-1));
   next.addEventListener('click', () => go(1));
@@ -75,8 +94,13 @@ if (doc && prev && next && pos) {
     queued = true;
     requestAnimationFrame(() => { queued = false; update(); });
   };
-  window.addEventListener('scroll', queue, { passive: true });
-  doc.addEventListener('change', () => { here?.classList.remove('here'); here = null; queue(); });
+  window.addEventListener('scroll', () => {
+    if (goal) waitArrive();
+    queue();
+  }, { passive: true });
+  // 自分でスクロールし始めたら、向かっていた先は忘れる
+  for (const ev of ['wheel', 'touchmove']) window.addEventListener(ev, () => { if (goal) arrive(); }, { passive: true });
+  doc.addEventListener('change', () => { goal = null; here?.classList.remove('here'); here = null; queue(); });
   update();
 }
 
