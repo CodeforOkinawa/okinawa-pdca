@@ -14,6 +14,9 @@
 # 予算事業をさがすのデータも、名前に中身のハッシュが付く（lib/jigyo-data.ts）。控えの /yosan/jigyo/data.json は既定のまま
 /yosan/jigyo/data-*.json
   Cache-Control: public, max-age=31536000, immutable
+# 意見提出用紙の中身も、名前に中身のハッシュが付く（lib/youshiki-template.ts）。控えの /iken/youshiki.json は既定のまま
+/iken/youshiki-*.json
+  Cache-Control: public, max-age=31536000, immutable
 
 # 年を西暦で表示するときに読むスクリプトも、名前に中身のハッシュが付く（lib/era.ts）
 /era-*.js

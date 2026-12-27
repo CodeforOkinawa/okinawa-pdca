@@ -15,8 +15,6 @@ export const KAITEI = {
   bukai: 'https://www.pref.okinawa.jp/kensei/shingikai/1014397/1014445/1014502/index.html',
   // 評価検証報告書（改定の元になった、R4〜R6 の評価）
   hyoka: 'https://www.pref.okinawa.jp/kensei/shisaku/1014211/1014223/1039989.html',
-  // 県の意見募集（パブリックコメント）の令和8年度の案件の一覧。改定（案）の募集が始まるとここに載る
-  boshu: 'https://www.pref.okinawa.jp/kensei/kochokoho/1014932/1014936/1039425/index.html',
 };
 
 // 審議の予定。第74回沖縄県振興審議会の資料3「計画改定に向けた今後のスケジュール」（令和8年11月現在）と資料6「今後の調査審議の進め方について（案）」の
