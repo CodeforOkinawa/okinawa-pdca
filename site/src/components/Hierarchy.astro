@@ -4,6 +4,7 @@
 // トップはヘッダーのタイトルから戻れるので入れない（上の階層の無いページには置かない）。
 // 段は木の形の線でつなぐ。報告書の番号（「(1)」「ア」「①」）は名前の前に薄い字で置く。
 // 将来像と計画の段（基本施策・施策）は太字、まとまりの名前（施策展開・一覧のページ）は細字にする。将来像は帯にせず同じ形の行にして、番号を将来像の色の丸にする。ページの無い段（施策展開）はリンクにしない。
+// スロットは最後の段の下に添えるもの（取組のページの、施策の成果指標）。線は最後の段の番号の下を通って、その左を抜ける
 // 検索エンジン向けに、ページのある段といまのページ（page）を構造化データ（BreadcrumbList。lib/seo.ts）でも出す
 import Sz from './Sz.astro';
 import { breadcrumbLd } from '../lib/seo.ts';
@@ -23,6 +24,7 @@ const { items, page } = Astro.props;
       return (
         <li class:list={['h-item', !it.sz && (i === 0 || !it.href) && 'is-group']} style={`--lv: ${i}`}>
           <span class="h-body">{it.sz ? <Sz id={it.sz} /> : <>{it.kind && <span class="sr-only">{it.kind}</span>}{it.code && <span class="h-code" title={it.title}>{it.code}</span>}</>}{name}</span>
+          {i === items.length - 1 && <slot />}
         </li>
       );
     })}
