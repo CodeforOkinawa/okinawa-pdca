@@ -1,7 +1,8 @@
 ---
 // 主な取組1件のページ。年度をまたいで同じ名前の取組をまとめ、総括報告書（進捗）と部局の検証票（予算・活動・検証・改善案）を並べる。
 // 頭はページの階層（入っている施策まで。components/Hierarchy.astro）の線の先につなぐ。①いまの状態（進捗状況と、それを決める活動指標の計画と実績。施策のページの頭と同じく、状態の理由まで頭で答える）
-// ②活動指標の計画と実績（図と県の判定の根拠。年度別計画のこの先の年度も置き、前の活動指標は畳む） ③年度ごとの PDCA ④予算（最後の報告の予算事業ごとの決算見込額と、同じ予算事業の取組。ほかの年度の金額は予算事業のページ）。表と原文は畳む
+// ②この取組が目指す成果（施策・施策の成果指標のスタート → いま → ゴールと、県が書いた「成果指標への寄与の状況」。最新の年度の報告にある取組だけ）
+// ③活動指標の計画と実績（図と県の判定の根拠。年度別計画のこの先の年度も置き、前の活動指標は畳む） ④年度ごとの PDCA ⑤予算（最後の報告の予算事業ごとの決算見込額と、同じ予算事業の取組。ほかの年度の金額は予算事業のページ）。表と原文は畳む
 import type { InferGetStaticPropsType } from 'astro';
 import { ROUTES } from '../../../lib/routes.ts';
 import Base from '../../../layouts/Base.astro';
@@ -18,11 +19,13 @@ import KatsudouChart from '../../../components/KatsudouChart.astro';
 import ToriRef from '../../../components/ToriRef.astro';
 import ShareMenu from '../../../components/ShareMenu.astro';
 import Toc from '../../../components/Toc.astro';
+import RouteVals from '../../../components/RouteVals.astro';
 import HonbunLink from '../../../components/HonbunLink.astro';
 import { themeIdsOf } from '../../../lib/themes.ts';
 import {
   YEARS, LATEST, yearLabel, yearLong, yearsLong, periodLabel, statusOf, toneOfStatus, statusStamps, budgetOf,
   sectionHref, sourceLink, relatedOf, budgetCardsOf, pastBudgetProjectsOf, yearRuns, commonShisakuCount, firstYearOf, formerNames, formerText, planPath,
+  seikaGroupsOf, seikaVals, seikaVerdict, kiyoOf, SHOW_NO_KIYO, NO_KIYO_TEXT,
   type TorikumiGroup,
 } from '../../../lib/data.ts';
 import { activityShares, activityAchievement, activityAchievements, type ActivityRun } from '../../../lib/katsudou.ts';
@@ -49,7 +52,10 @@ const first = firstYearOf(g);
 const recs = Object.fromEntries(present.map((y) => [y, budgetOf(y, s.id, g.key)]));
 const latestRec = present.map((y) => recs[y]).find(Boolean);
 const tr = recs[t.year];
-// 部局票の「対応する成果指標」は出さない（docs/site.md の 1章）
+// 施策の成果指標と、県がこの取組について書いた「成果指標への寄与の状況」（docs/site.md の 1章）。
+// 部局票（様式1）の「対応する成果指標」は、どの取組にも施策の成果指標すべてが書かれているので使わない
+const kiyo = kiyoOf(g);
+const goals = kiyo ? seikaGroupsOf(s.id).filter((x) => x.latest.year === LATEST) : [];
 // 前回までの取組・後続の取組は頭のタイトルの下に並べる。複数の施策に載っている同じ取組（再掲）は、頭の番号の後ろに「2施策に共通」と相手の番号を出し、相手の施策は出典に書く
 const related = relatedOf(g);
 const candidates = [...related.before, ...related.after];
@@ -180,6 +186,7 @@ const noAmount = `部局の検証票に、この取組の${yearLong(t.year)}の�
 
   <Toc
     links={[
+      kiyo && { href: '#seika', label: '目指す成果' },
       { href: '#katsudou', label: '活動指標' },
       { href: '#pdca', label: '活動と検証' },
       { href: '#yosan', label: '予算' },
@@ -190,6 +197,39 @@ const noAmount = `部局の検証票に、この取組の${yearLong(t.year)}の�
   >
     <Fragment slot="status"><small>{yearLabel(t.year)}</small><Chip tone={latestTone} text={latestStatus} /></Fragment>
   </Toc>
+
+  {kiyo && (
+    <section aria-labelledby="seika">
+      <SecHead id="seika" class="anchor">この取組が目指す成果</SecHead>
+      <p class="small secondary lead">{kiyo.state === 'text'
+        ? <>何のための取組で、成果にどうつながった？ この取組が入っている施策の<Term word="成果指標" />と、この取組がそれにどう寄与したかを県が検証票に書いた文です。</>
+        : <>何のための取組？ この取組が入っている施策で、県が成果をはかるために決めた<Term word="成果指標" />です。</>}</p>
+      <div class="sticker goal">
+        <h3 class="goal-s"><span class="goal-l">施策</span><a class="name-link" href={`/shisaku/${s.id}/`}>{s.name}</a></h3>
+        <div class="goal-l">施策の成果指標{goals.length > 1 && `（${goals.length}つ）`}</div>
+        <ul class="goal-i">
+          {goals.map((x) => {
+            const v = seikaVerdict(x.latest);
+            return (
+              <li>
+                <a class="name-link" href={x.href}>{x.name}</a> <Chip tone={v.tone} text={v.chip} title={v.text} />
+                <RouteVals vals={seikaVals(x.latest)} />
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      {kiyo.state === 'text' ? (
+        <Says class="basis">
+          <Fragment slot="label">成果指標への寄与の状況（{yearLabel(LATEST)}・部局の検証票）</Fragment>
+          {kiyo.rows.map((r) => <p class="prose">{r.text}</p>)}
+        </Says>
+      ) : SHOW_NO_KIYO && (
+        <p class="small secondary no-kiyo"><strong>成果指標への寄与の状況: 県の記載なし</strong>（{yearLabel(LATEST)}）。{NO_KIYO_TEXT[kiyo.state]}</p>
+      )}
+      {kiyo.state === 'text' && goals.length > 1 && <p class="small secondary">県の検証票は施策ごとに1つで、{goals.length}つの成果指標のどれについての文かは、欄では分かれていません。</p>}
+    </section>
+  )}
 
   <section aria-labelledby="katsudou">
     <SecHead id="katsudou" class="anchor">活動指標の計画と実績</SecHead>
@@ -403,6 +443,7 @@ const noAmount = `部局の検証票に、この取組の${yearLong(t.year)}の�
           <li>
             {yearLong(y)}: {a ? <ExtLink href={a.href}>総括報告書（{a.label}）</ExtLink> : '—'}
             {b ? <>、<ExtLink href={b.href}>主な取組検証票（{b.label}）</ExtLink></> : '、主な取組検証票なし'}
+            {y === LATEST && kiyo?.rows.map((x) => sourceLink(x.source, x.page)).map((c) => c && <>、<ExtLink href={c.href}>成果指標検証票（{c.label}）</ExtLink></>)}
           </li>
         );
       })}
@@ -450,6 +491,14 @@ const noAmount = `部局の検証票に、この取組の${yearLong(t.year)}の�
   }
   .now-sb { font-size: 0.875rem; color: var(--ink-2); }
   .basis { margin-top: 14px; }
+  .goal { margin-top: 12px; }
+  .goal-l { font-size: 0.8125rem; font-weight: 700; color: var(--ink-2); }
+  .goal-s { margin: 0 0 10px; }
+  .goal-s .goal-l { display: block; font-family: var(--font); }
+  .goal-i { list-style: none; margin: 2px 0 0; padding: 0; }
+  .goal-i > li + li { margin-top: 10px; padding-top: 10px; border-top: 1.5px solid var(--grid); }
+  .goal-i :global(.chip) { white-space: nowrap; }
+  .no-kiyo { margin-top: 14px; }
   .past { margin-top: 14px; }
   .kcard { margin-top: 12px; }
   .k-span { font-size: 0.8125rem; font-weight: 700; color: var(--ink-2); }

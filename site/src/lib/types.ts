@@ -200,6 +200,20 @@ export interface BukyokuTorikumiRow {
   check_page: number;
 }
 
+// 成果指標検証票（様式3）の、取組ごとの「成果指標への寄与の状況」（最新の年度だけ）
+export interface BukyokuKiyoRow {
+  year: number;
+  dept_source: string;
+  shisaku_id: string;
+  name: string;
+  key: string;
+  section: string;
+  text: string; // 県の文の全文。「－」だけの欄は空
+  raw?: string; // 「－」だけの欄の印字
+  source: string;
+  page: number;
+}
+
 export interface BukyokuFileRow {
   id: string;
   source: string;
@@ -461,6 +475,7 @@ export interface ExtractedFiles {
   seika: SeikaRow[];
   sources: SourceRow[];
   'bukyoku/torikumi': BukyokuTorikumiRow[];
+  'bukyoku/kiyo': BukyokuKiyoRow[];
   'bukyoku/files': BukyokuFileRow[];
   'kanko/kihon': KankoKihonRow[];
   'kanko/shisaku': KankoShisakuRow[];

@@ -6,7 +6,7 @@ import {
   load, YEARS, LATEST, nameKey, sameKey, torikumiKey, formerNames, getShisakuList, getKihonList, getShuyou, shuyouRows, shuyouAnchor, getShuyouStatus, SHUYOU_BINS, getTorikumiGroups, getSeikaGroups, torikumiPage, budgetOf,
   getTorikumi, getSeika, trendPoints, seikaDept, deptHref, sectionHref, deptSourcePages, shisakuDepts, DEPTS, sourceLink,
   amountEntries, fundAmounts, visionAmountEntries, FUNDS, budgetGroups, budgetKey, isNoBudgetName, sameAmount, budgetProjectSeries, judgeByGrid, seikaGroupsOf, seikaNameMatches, SEIKA_ALIASES, seikaAlias, getShouraizou, getPlanTree, SHUYOU_COUNT, planPath, planParents,
-  countStatuses, seikaKey, seikaFormerNames, seikaHref, renameCandidates, repostsOf, budgetCardsOf, pastBudgetProjectsOf, budgetProjectOf, getBudgetProjects, budgetProjectEntries, amountTotal, commonShisakuCount, distinctTorikumiCount, indicatorOf, katsudouNameKey, firstYearOf, PATTERNS, statusesOf, torikumiRows, getShuyouGroups, shuyouStatusOfCard, type TorikumiGroup,
+  countStatuses, kiyoOf, seikaKey, seikaFormerNames, seikaHref, renameCandidates, repostsOf, budgetCardsOf, pastBudgetProjectsOf, budgetProjectOf, getBudgetProjects, budgetProjectEntries, amountTotal, commonShisakuCount, distinctTorikumiCount, indicatorOf, katsudouNameKey, firstYearOf, PATTERNS, statusesOf, torikumiRows, getShuyouGroups, shuyouStatusOfCard, type TorikumiGroup,
 } from '../src/lib/data.ts';
 import { activityRuns } from '../src/lib/katsudou.ts';
 import { BUDGET_RENAMES, KATSUDOU_RENAMES, SEIKA_RENAMES, TORIKUMI_RENAMES, TORIKUMI_REPOSTS } from '../src/lib/renames.ts';
@@ -22,7 +22,7 @@ const none = <T>(bad: T[], show: (x: T) => string) => assert.deepEqual(bad.slice
 
 test('抽出側の名前の key（name_key）と、サイトの nameKey が同じ規則になっている', () => {
   // 年度をまたいだ取組のまとまり・部局票や個別計画との結び付けは、どちらも名前の key で照らし合わせる
-  for (const file of ['torikumi', 'bukyoku/torikumi', 'kanko/torikumi', 'kanko/seika', 'ikkatsu/jigyo'] as const) {
+  for (const file of ['torikumi', 'bukyoku/torikumi', 'bukyoku/kiyo', 'kanko/torikumi', 'kanko/seika', 'ikkatsu/jigyo'] as const) {
     const rows: { name: string; key: string }[] = load(file);
     none(rows.filter((r) => nameKey(r.name) !== r.key), (r) => `${file}: ${r.name} → ${r.key}`);
   }
@@ -144,10 +144,23 @@ test('どのくらしのテーマにもアイコンがある', () => {
 });
 
 test('沖縄県PDCA の抽出結果は、どの行も出典（県の PDF のページ）にたどれる', () => {
-  for (const file of ['shisaku', 'kihon', 'torikumi', 'seika', 'shuyou', 'shuyou_gaiyou', 'bukyoku/torikumi'] as const) {
+  for (const file of ['shisaku', 'kihon', 'torikumi', 'seika', 'shuyou', 'shuyou_gaiyou', 'bukyoku/torikumi', 'bukyoku/kiyo'] as const) {
     const rows: { source: string; page: number }[] = load(file);
     none(rows.filter((r) => !r.page || !sourceLink(r.source, r.page)), (r) => `${file}: ${r.source} p.${r.page}`);
   }
+});
+
+test('成果指標への寄与の状況は、どの行も同じ施策の最新の報告の取組に結び付き、どの施策にも票がある', () => {
+  const rows = load('bukyoku/kiyo');
+  const linked = new Set(getTorikumiGroups().flatMap((g) => kiyoOf(g)?.rows ?? []));
+  none(rows.filter((r) => !linked.has(r)), (r) => `${r.shisaku_id} ${r.name}`);
+  // 文か「－」のどちらかを必ず持つ（読めなかった欄を「記載なし」にしない）
+  none(rows.filter((r) => !r.text === !r.raw), (r) => `${r.shisaku_id} ${r.name}`);
+  // 票を読めていない施策があると、その取組がすべて「票に載っていない」になる
+  const read = new Set(rows.map((r) => r.shisaku_id));
+  none(getShisakuList().filter((s) => !read.has(s.id)), (s) => s.id);
+  // 再掲の取組も、ほかの施策の文を出さない
+  none(getTorikumiGroups().filter((g) => kiyoOf(g)?.rows.some((r) => r.shisaku_id !== g.shisaku.id)), (g) => g.href);
 });
 
 test('個別計画などの抽出結果も、どの行も出典にたどれる', () => {

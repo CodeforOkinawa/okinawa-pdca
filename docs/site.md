@@ -7,7 +7,8 @@
 - 全ページをビルドで静的な HTML に書き出す。`src/lib/data.ts` が `data/extracted` を読んでページ用の形にする（沖縄県PDCA 以外の評価は `lib/plans.ts`）。
 - 数え方は lib に1か所で決め、どのページもそれを使う（ページごとに書くと、数とリンク先の件数がずれる）。主なものは `lib/data.ts` の `PATTERNS`・`JUDGE_TRENDS`・`JUDGE_CELLS`・`shisakuDepts`・`SHUYOU_BINS`・`relatedOf`、予算の金額は `amountEntries`（財源・部局・将来像ごとは `fundAmounts`・`deptAmountEntries`・`visionAmountEntries`）、予算事業は `getBudgetProjects`・`budgetCardsOf`、活動指標は `lib/katsudou.ts` の `activityRuns`。ページの頭の数は `lib/heads.ts` で、ページの説明文と SNS のカードの画像（6章）も同じ数を使う。
 - 年度をまたいで同じ取組・成果指標・活動指標かは名前の key（`torikumiKey`・`seikaKey`・`katsudouKey`）で比べ、県が名前を変えたものは `lib/renames.ts` で読み替える。規則は [data.md](data.md) の8章。
-- 主な取組と成果指標を名前で結び付けて出さない。部局票の「対応する成果指標」には、どの取組にもその施策の成果指標すべてが書かれていて（`test/integrity.test.ts` で確かめている）、取組ごとには分かれていないため。成果指標は施策のページで、施策の取組と並べて見せる（`seikaNameMatches`）。
+- 主な取組と成果指標は、施策を通してだけ結び付ける。取組のページには施策の成果指標をすべて並べ、「この取組はこの指標」とは書かない。部局票の「対応する成果指標」には、どの取組にもその施策の成果指標すべてが書かれていて（`test/integrity.test.ts` で確かめている）、取組ごとには分かれていないため。
+- 取組が成果にどうつながったかは、県が成果指標検証票に書いた「成果指標への寄与の状況」を全文で出し（`kiyoOf`。[data.md](data.md) の 9.7）、このサイトの判定や言い換えは付けない。成果指標が2つ以上の施策では、どの指標についての文かを決めず、票では分かれていないと書き添える。欄が「－」のものと、票に載っていないものは意味が違うので、言葉を分ける。
 - ブラウザにデータ全体は配らない。ブラウザが読む JSON は `lib/hashed.ts` に並べたものだけ（読み方は `scripts/fetch-json.ts`）。
 
 ## 2. TypeScript

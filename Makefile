@@ -49,6 +49,7 @@ extract:
 	$(COMPOSE) run --rm tools python scripts/expand_zips.py --source soukatsu
 	$(COMPOSE) run --rm tools python scripts/extract_soukatsu.py
 	$(COMPOSE) run --rm tools python scripts/extract_bukyoku.py
+	$(COMPOSE) run --rm tools python scripts/extract_kiyo.py
 	$(COMPOSE) run --rm tools python scripts/extract_kanko.py
 	$(COMPOSE) run --rm tools python scripts/extract_ikkatsu.py
 	$(COMPOSE) run --rm tools python scripts/extract_hyoka.py

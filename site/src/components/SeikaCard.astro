@@ -12,7 +12,7 @@ import SeikaSays from './SeikaSays.astro';
 import PlanTargets from './PlanTargets.astro';
 import SeikaPastSays from './SeikaPastSays.astro';
 import ShareMenu from './ShareMenu.astro';
-import { LATEST, yearLabel, sectionHref, withUnit, refText, seikaVerdict, seikaPastSays, type SeikaGroupOfShisaku } from '../lib/data.ts';
+import { yearLabel, sectionHref, seikaVals, seikaVerdict, seikaPastSays, type SeikaGroupOfShisaku } from '../lib/data.ts';
 import { KANKO, RM_LATEST, kankoOfSeika } from '../lib/plans.ts';
 import type { JisshiPlan, SeikaPlan } from '../lib/jisshi.ts';
 
@@ -21,14 +21,8 @@ const { g, says = true, past = true, plan } = Astro.props;
 const x = g.latest;
 const u = x.unit;
 const verdict = seikaVerdict(x);
-const ref = refText(x.actual_ref_year);
 // 達成率は数を大きく出す。報告書の欄が「達成」「未達成」など数でないときは、その言葉だけ
 const rateNum = x.rate != null ? `${x.rate}%` : null;
-const vals = [
-  { label: 'スタート', v: withUnit(x.base_raw, u), y: '' },
-  { label: x.year === LATEST ? 'いま' : `${yearLabel(x.year)}の報告`, v: withUnit(x.actual_raw, u), y: ref, now: true },
-  { label: 'ゴール', v: withUnit(x.target_raw, u), y: x.target_year },
-];
 // 観光ロードマップ（個別計画）でも同じ成果指標で評価しているもの
 const rm = kankoOfSeika(g.href);
 ---
@@ -43,7 +37,7 @@ const rm = kankoOfSeika(g.href);
     </div>
   </div>
   <p class="small secondary meta">担当: {sectionHref(x.dept) ? <a class="sub-link" href={sectionHref(x.dept)}>{x.dept}</a> : (x.dept || '—')}</p>
-  <RouteVals vals={vals} />
+  <RouteVals vals={seikaVals(x)} />
   <SeikaRoute g={g} />
   {plan && <PlanTargets plan={plan.plan} targets={plan.p.targets} national={plan.p.national} refs={plan.p.refs} />}
   {says && x.explanation && <SeikaSays r={x} />}
