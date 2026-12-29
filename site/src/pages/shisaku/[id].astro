@@ -19,7 +19,7 @@ import HonbunLink from '../../components/HonbunLink.astro';
 import Toc from '../../components/Toc.astro';
 import {
   YEARS, LATEST, yearLabel, yearLong, STATUSES, judgeOf, seikaVerdict, seikaPastSays, seikaAlias, seikaFormerNames, formerText,
-  getKihonList, getTorikumiGroups, seikaGroupsOf, sourceLink, deptHref, planParents,
+  getKihonList, getTorikumiGroups, seikaGroupsOf, sourceLink, deptHref, planParents, kiyoSources,
 } from '../../lib/data.ts';
 import { JUDGE_UI } from '../../lib/icons.ts';
 import { themesOf } from '../../lib/themes.ts';
@@ -201,8 +201,9 @@ const rmShisaku = kankoOfPdcaShisaku(s);
 
   <section aria-labelledby="torikumi">
     <SecHead id="torikumi" class="anchor">主な取組</SecHead>
-    <p class="small secondary lead">県の活動は、計画どおりに進んでいる？ <Term word="主な取組" label="取組" />ごとに、{yearLong(LATEST)}の<Term word="進捗状況" />と、それを決めた<Term word="活動指標" />の計画と実績・決算見込額・4年間の歩みが分かります。予算事業と県の検証・改善案は、取組のページにあります。</p>
+    <p class="small secondary lead">県の活動は、計画どおりに進んでいる？ <Term word="主な取組" label="取組" />ごとに、{yearLong(LATEST)}の<Term word="進捗状況" />と、それを決めた<Term word="活動指標" />の計画と実績・決算見込額・4年間の歩みが分かります。「詳細」には、取組が成果指標にどう寄与したかを県が書いた文もあります。予算事業と県の検証・改善案は、取組のページにあります。</p>
     <ToriList rows={toriActive} />
+    {seikaLatest.length > 1 && <p class="small secondary">成果指標への寄与の状況は、県の検証票では施策ごとに1つの票にまとめて書かれていて、{seikaLatest.length}つの成果指標のどれについての文かは、欄では分かれていません。</p>}
     {toriEnded.length > 0 && (
       <details class="past">
         <summary>{yearLong(LATEST)}の報告に無い取組（終了・名前の変更など {toriEnded.length}件）</summary>
@@ -290,6 +291,7 @@ const rmShisaku = kankoOfPdcaShisaku(s);
             {yearLong(y)}: {a ? <ExtLink href={a.href}>施策検証票（{a.label}）</ExtLink> : '—'}
             {b && <>、<ExtLink href={b.href}>施策総括表（{b.label}）</ExtLink></>}
             {seikaSources(y).map((c) => <>、<ExtLink href={c.href}>成果指標の総括報告書（{c.label}）</ExtLink></>)}
+            {y === LATEST && kiyoSources(s.id).map((c) => <>、<ExtLink href={c.href}>成果指標検証票（{c.label}）</ExtLink></>)}
           </li>
         );
       })}

@@ -7,10 +7,10 @@ import type { JudgeKey, Tone } from './icons.ts';
 import { once, onceBy } from './memo.ts';
 import { foldVariants } from './search.ts';
 import { yearLabel, yearsLong } from './years.ts';
-import { isNumOnly } from './text.ts';
+import { isNumOnly, withUnit } from './text.ts';
 import { BUDGET_RENAMES, SEIKA_RENAMES, TORIKUMI_RENAMES, TORIKUMI_REPOSTS } from './renames.ts';
 import type {
-  AmountKind, BudgetBlock, BukyokuFileRow, BukyokuTorikumiRow, ExtractedFiles, FinanceReference, KihonRow, ShisakuRow, ShouraizouRow, ShuyouGaiyouRow, ShuyouRow, SeikaRow, TorikumiRow,
+  AmountKind, BudgetBlock, BukyokuFileRow, BukyokuKiyoRow, BukyokuTorikumiRow, ExtractedFiles, FinanceReference, KihonRow, ShisakuRow, ShouraizouRow, ShuyouGaiyouRow, ShuyouRow, SeikaRow, TorikumiRow,
 } from './types.ts';
 
 const ROOT = path.resolve(process.cwd(), '../data/extracted');
@@ -740,6 +740,12 @@ export const seikaShareHref = (shisakuId: string, key: string) => `/shihyou/${sh
 // 成果指標の前の年度の県による説明（最新の報告より前の年度で、説明のあるもの。新しい年度から）
 export const seikaPastSays = (g: YearGroup<SeikaRow>) => [...YEARS].reverse().filter((y) => y < g.latest.year && g.years[y]?.explanation).map((y) => g.years[y]);
 // 成果指標1件（seika.json の行）から、年度をまたいだまとまりを求める
+// 成果指標の スタート → いま → ゴール の値（components/RouteVals.astro に渡す。施策のページのカードと取組のページ）
+export const seikaVals = (x: SeikaRow) => [
+  { label: 'スタート', v: withUnit(x.base_raw, x.unit), y: '' },
+  { label: x.year === LATEST ? 'いま' : `${yearLabel(x.year)}の報告`, v: withUnit(x.actual_raw, x.unit), y: refText(x.actual_ref_year), now: true },
+  { label: 'ゴール', v: withUnit(x.target_raw, x.unit), y: x.target_year },
+];
 export function seikaGroupOf(row: SeikaRow) {
   return seikaGroupsOf(row.shisaku_id).find((r) => r.years[row.year] === row);
 }
@@ -1294,6 +1300,31 @@ export function budgetOf(year: number, shisakuId: string, key: string): (Bukyoku
   if (hit) return hit;
   const named = byName.get(`${year}|${torikumiKey(shisakuId, key)}`);
   return named ? { ...named, matchedByName: true } : undefined;
+}
+
+// 県が成果指標検証票（様式3）に書いた、取組ごとの「成果指標への寄与の状況」（抽出してあるのは最新の年度だけ）。
+// 再掲の取組は施策ごとに文が違うので、名前だけでは結び付けず、施策と取組の組で引く。
+// 欄が「－」（blank）と、票の「関連する主な取組」に取組が載っていない（missing）は意味が違うので分ける
+export interface Kiyo { state: 'text' | 'blank' | 'missing'; rows: BukyokuKiyoRow[] }
+const kiyoIndex = once(() => Map.groupBy(load('bukyoku/kiyo'), (r) => `${r.year}|${r.shisaku_id}|${sameKey(r.key)}`));
+export function kiyoOf(g: TorikumiGroup): Kiyo | null {
+  const t = g.years[LATEST];
+  if (!t) return null;
+  const all = kiyoIndex().get(`${LATEST}|${g.shisaku.id}|${sameKey(t.key)}`) ?? [];
+  const texts = all.filter((r) => r.text);
+  if (texts.length) return { state: 'text', rows: texts };
+  return { state: all.length ? 'blank' : 'missing', rows: all };
+}
+// 文の無い取組に「県の記載なし」を出すか
+export const SHOW_NO_KIYO: boolean = true;
+export const NO_KIYO_TEXT = {
+  blank: '県の検証票では、この取組の欄は「－」で、文がありません。',
+  missing: '県の検証票の「関連する主な取組」に、この取組は載っていません。',
+};
+// 施策の成果指標検証票の出典（施策の取組の欄が始まるページ。票が2つの部局にある施策は2つ）
+const kiyoByShisaku = once(() => Map.groupBy(load('bukyoku/kiyo'), (r) => r.shisaku_id));
+export function kiyoSources(shisakuId: string) {
+  return [...Map.groupBy(kiyoByShisaku().get(shisakuId) ?? [], (r) => r.source)].map(([source, rows]) => sourceLink(source, Math.min(...rows.map((r) => r.page)))).filter((a) => a != null);
 }
 
 // 金額の種類の、確定に近い順（決算額 → 決算見込額 → 当初予算額。予算事業の金額の推移で、お金の年度ごとに選ぶ順）

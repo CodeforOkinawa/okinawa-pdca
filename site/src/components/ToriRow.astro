@@ -3,15 +3,15 @@
 // 左の列に最新の年度の進捗状況の札（施策の行で開く取組の一覧と同じく、札の列をそろえて上から見比べられるようにする）、右に名前と、その下に活動指標の名前。
 // 状態は形と色に加えて言葉でも出す（docs/design.md の2章）。区分の説明（「計画の90%以上」など）は札にマウスを乗せると出す。
 // 「詳細」（施策の行の取組の一覧と同じ下向きの矢印。PC の幅では行の右上、スマホでは指標の下）を開くと、行の下に取組のページの頭の要点を出す:
-// 進捗状況を決めた活動指標の計画 → 実績（大きな数字）と達成割合、決算見込額、所管、4年間の進捗状況、その年にやったこと。
+// 進捗状況を決めた活動指標の計画 → 実績（大きな数字）と達成割合、決算見込額、所管、4年間の進捗状況、その年にやったこと、県が書いた成果指標への寄与の状況。
 // 計画と実績の数字は詳細にだけ出し、行には書かない（同じ数を2回出さない）。予算事業・県の検証と改善案は取組のページに任せる。
 // スマホの幅では、札の列を取らずに札を名前の前に置き、指標と詳細は行の幅いっぱいに出す（札の列を取ると名前と指標が狭くなるため）。
-// くらしのテーマは取組のページに任せる。対応する成果指標は出さない（施策のページではどの行も成果指標の節と同じになる。docs/site.md の 1章）
+// くらしのテーマは取組のページに任せる。成果指標の名前と値は出さない（施策のページではどの行も成果指標の節と同じになる。docs/site.md の 1章）
 import Chip from './Chip.astro';
 import Term from './Term.astro';
 import Stamps from './Stamps.astro';
 import YearTag from './YearTag.astro';
-import { LATEST, STATUSES, yearLabel, statusOf, toneOfStatus, statusStamps, sectionHref, halfWidth, nameKey, type TorikumiGroup } from '../lib/data.ts';
+import { LATEST, STATUSES, yearLabel, statusOf, toneOfStatus, statusStamps, sectionHref, halfWidth, nameKey, kiyoOf, SHOW_NO_KIYO, NO_KIYO_TEXT, type TorikumiGroup } from '../lib/data.ts';
 import { activityAchievement, activityAchievements } from '../lib/katsudou.ts';
 import { yen } from '../lib/format.ts';
 
@@ -32,6 +32,7 @@ const achs = activityAchievements(g, t.year).map((x) => ({ ...x, name: nameKey(t
 const achNamed = achs.some((x) => x.name);
 const stamps = statusStamps(g);
 const secHref = sectionHref(t.section);
+const kiyo = kiyoOf(g);
 ---
 <li class:list={['tr', old && 'old']}>
   <span class="tr-st"><Chip tone={toneOfStatus(status)} text={old ? `${yl} ${status}` : status} title={`${yl}の進捗状況${note ? `（${note}）` : ''}`} /></span>
@@ -75,6 +76,12 @@ const secHref = sectionHref(t.section);
         <div class="did">
           <div class="hl-l">{yl}にやったこと</div>
           <p>{t.summary}</p>
+        </div>
+      )}
+      {kiyo && (kiyo.state === 'text' || SHOW_NO_KIYO) && (
+        <div class="did">
+          <div class="hl-l">{yl}の成果指標への寄与の状況（県の検証票）</div>
+          {kiyo.state === 'text' ? kiyo.rows.map((r) => <p class="prose">{r.text}</p>) : <p class="secondary"><strong>県の記載なし</strong>。{NO_KIYO_TEXT[kiyo.state]}</p>}
         </div>
       )}
     </div>
