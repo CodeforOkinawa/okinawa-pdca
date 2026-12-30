@@ -74,13 +74,6 @@ const kaitei = boshuState(KAITEI_BOSHU);
   </form>
   <p class="whole">計画の全体は、施策・取組を階層でたどれる<a href="/mokuji/">計画の目次</a>と、指標を1マス＝1指標で並べた<a href="/map/">指標のマップ</a>で見わたせます。</p>
 
-  <section aria-labelledby="sample">
-    <SecHead id="sample">たとえば、こんな施策</SecHead>
-    <p class="small secondary lead">{fmt(getShisakuList().length)}の施策から、将来像も判定も違う3つを例に選びました。施策ごとに、{yearLong(LATEST)}の<Term word="推進状況" label="県の判定" />と、そのもとになる<Term word="成果指標" />・<Term word="主な取組" />がどこまで進んだかが分かります。</p>
-    <SampleShisaku items={getSampleShisaku()} />
-    <p class="small more-link"><a href="/shisaku/">施策を一覧で見る<span aria-hidden="true"> →</span></a></p>
-  </section>
-
   <section aria-labelledby="themes">
     {/* 「このサイト独自の分類」の印は、くらしのテーマの一覧と同じく、押すと分け方の説明が出る用語のボタン */}
     <SecHead id="themes">気になるテーマから見てみよう<Term slot="after" word="くらしのテーマ" label="このサイト独自の分類" class="own" /></SecHead>
@@ -102,6 +95,13 @@ const kaitei = boshuState(KAITEI_BOSHU);
       ))}
     </ul>
     <p class="small more-link"><a href="/future/">将来像を一覧で見る<span aria-hidden="true"> →</span></a></p>
+  </section>
+
+  <section aria-labelledby="sample">
+    <SecHead id="sample">たとえば、こんな施策</SecHead>
+    <p class="small secondary lead">{fmt(getShisakuList().length)}の施策から、将来像も判定も違う3つを例に選びました。施策ごとに、{yearLong(LATEST)}の<Term word="推進状況" label="県の判定" />と、そのもとになる<Term word="成果指標" />・<Term word="主な取組" />がどこまで進んだかが分かります。</p>
+    <SampleShisaku items={getSampleShisaku()} />
+    <p class="small more-link"><a href="/shisaku/">施策を一覧で見る<span aria-hidden="true"> →</span></a></p>
   </section>
 
   <JudgeSection counts={head.judges} title="県の「判定」はこう決まる" />
