@@ -2,7 +2,7 @@
 import { SITE } from './links.ts';
 
 // 募集の期間（日付は YYYY-MM-DD）
-interface Period {
+export interface Period {
   start: string;
   end: string;
 }

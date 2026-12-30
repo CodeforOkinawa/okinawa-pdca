@@ -1,6 +1,7 @@
 // 新・沖縄21世紀ビジョン基本計画の改定（案）（data/extracted/kaitei。scripts/extract_kaitei.py）を、ページ（/21-seiki-vision/kaitei/）で使う形にまとめる。
 // 改定（案）は沖縄県振興審議会で審議しているもので、決まった計画ではない。画面では必ず「（案）」と、いつの資料かを出す
 import { load } from './data.ts';
+import { KAITEI_BOSHU, type Period } from './iken.ts';
 import { once } from './memo.ts';
 import type { DiffSeg, KaiteiChange, KaiteiRow } from './types.ts';
 
@@ -18,10 +19,12 @@ export const KAITEI = {
 };
 
 // 審議の予定。第74回沖縄県振興審議会の資料3「計画改定に向けた今後のスケジュール」（令和8年11月現在）と資料6「今後の調査審議の進め方について（案）」の
-// 別紙1、議事録の県の説明（2026-11-29 に確認）。パブリックコメント・最終審議・決定は図の月で、日は決まっていない（when に「ごろ」と書く）。
+// 別紙1、議事録の県の説明（2026-11-29 に確認）。意見照会・最終審議・決定は図の月で、日は決まっていない（when に「ごろ」と書く）。
+// パブリックコメントの期間は県の募集のページによる（lib/iken.ts の KAITEI_BOSHU）。
 // 審議が進んでも書き換えないので、終わった・次の印は付けない
 export interface KaiteiStep {
   date?: string; // YYYY-MM-DD（日が決まっているもの）
+  period?: Period; // 期間が決まっているもの
   when?: string; // 日が決まっていないもの
   label: string;
   // 総合部会で審議する章（本文の見出しの id）と分野
@@ -32,12 +35,13 @@ export interface KaiteiStep {
 export const STEPS: KaiteiStep[] = [
   { when: '令和8年5月', label: '県が評価検証報告書（令和4〜6年度）を公表', href: KAITEI.hyoka },
   { date: '2026-11-02', label: '第74回 沖縄県振興審議会（県が改定（案）を諮問）', href: KAITEI.council },
-  { when: '令和8年11月〜令和9年1月ごろ', label: 'パブリックコメント（県民意見の募集）と、市町村・関係団体への意見照会' },
+  { when: '令和8年11月〜令和9年1月ごろ', label: '市町村・関係団体への意見照会' },
   {
     date: '2026-11-10', label: '第1回 総合部会',
     scope: [{ id: '1', label: '第1章 総説' }, { id: '2', label: '第2章 基本的課題' }, { id: '3', label: '第3章 基本方向' }, { id: '4-1', label: '第4章 将来像1' }, { id: '4-2', label: '将来像2' }],
     fields: '環境・エネルギー、文化、景観形成、こども・子育て、保健・医療、防災・安全・安心、福祉、生活基盤、離島・過疎、米軍基地問題など',
   },
+  { period: KAITEI_BOSHU, label: 'パブリックコメント（県民意見の募集）', href: KAITEI_BOSHU.page },
   {
     date: '2026-12-18', label: '第2回 総合部会',
     scope: [{ id: '4-3', label: '第4章 将来像3' }],

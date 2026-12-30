@@ -34,7 +34,7 @@ const boshu = boshuState(KAITEI_BOSHU);
 const ikenPlace = (b: KaiteiRow, draft: string | null, oldPages: string) =>
   draft ?? (b.change === 'del' && b.old_printed ? `いまの計画の${oldPages}（改定（案）で削除）` : null);
 
-const stepDay = (s: (typeof STEPS)[number]) => (s.date ? dayText(s.date) : s.when ?? '');
+const stepDay = (s: (typeof STEPS)[number]) => (s.date ? dayText(s.date) : s.period ? periodText(s.period) : s.when ?? '');
 
 // 章ごとの変わった数（見出し・段落・小見出し）
 const chapterRows = chapters.map((c) => ({ c, n: countChanges([c.head, ...c.blocks]) }));
@@ -271,7 +271,7 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
         {STEPS.map((s) => {
           return (
             <li class="kt-step">
-              <p class="kt-when small"><span class="nw">{stepDay(s)}</span></p>
+              <p class="kt-when small">{stepDay(s)}</p>
               <p class="kt-what">{s.href ? <ExtLink href={s.href}>{s.label}</ExtLink> : s.label}</p>
               {s.scope && <p class="kt-scope small">審議する所: {s.scope.map((x, i) => <>{i > 0 && '・'}<a href={`#${kaiteiAnchor(x.id)}`}>{x.label}</a></>)}</p>}
               {s.fields && <p class="kt-fields small secondary">主な分野: {s.fields}</p>}
@@ -279,7 +279,7 @@ for (const b of chapters.flatMap((c) => [c.head, ...c.blocks])) {
           );
         })}
       </ol>
-      <p class="small secondary">予定は第74回沖縄県振興審議会の資料（「計画改定に向けた今後のスケジュール」〔令和8年11月現在〕と「今後の調査審議の進め方について（案）」）と議事録によります。パブリックコメント、最終審議、改定計画の決定の時期は資料の図の月です。総合部会の資料と議事録は<ExtLink href={KAITEI.bukai}>総合部会のページ</ExtLink>に載ります。</p>
+      <p class="small secondary">予定は第74回沖縄県振興審議会の資料（「計画改定に向けた今後のスケジュール」〔令和8年11月現在〕と「今後の調査審議の進め方について（案）」）と議事録、パブリックコメントの期間は県の募集のページによります。意見照会、最終審議、改定計画の決定の時期は資料の図の月です。総合部会の資料と議事録は<ExtLink href={KAITEI.bukai}>総合部会のページ</ExtLink>に載ります。</p>
     </section>
 
     <section aria-labelledby="iken">
