@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import Ladder from '../components/Ladder.astro';
 import Tiers from '../components/Tiers.astro';
 import Term from '../components/Term.astro';
+import SampleShisaku from '../components/SampleShisaku.astro';
 import ThemeTiles from '../components/ThemeTiles.astro';
 import Sz from '../components/Sz.astro';
 import JudgeSection from '../components/JudgeSection.astro';
@@ -11,7 +12,7 @@ import AmountChart from '../components/AmountChart.astro';
 import Share from '../components/Share.astro';
 import {
   YEARS, LATEST, yearLabel, yearLong, yearsLong, getShouraizou, getShuyouStatus, getPdfCount, trendPoints, distinctTorikumiCount,
-  FUNDS, AMOUNT_KINDS, amountEntries, fundAmounts, getBudgetProjects,
+  FUNDS, AMOUNT_KINDS, amountEntries, fundAmounts, getBudgetProjects, getShisakuList, getSampleShisaku,
 } from '../lib/data.ts';
 import { getThemes } from '../lib/themes.ts';
 import { allHead, futureHead } from '../lib/heads.ts';
@@ -72,6 +73,13 @@ const kaitei = boshuState(KAITEI_BOSHU);
     </div>
   </form>
   <p class="whole">計画の全体は、施策・取組を階層でたどれる<a href="/mokuji/">計画の目次</a>と、指標を1マス＝1指標で並べた<a href="/map/">指標のマップ</a>で見わたせます。</p>
+
+  <section aria-labelledby="sample">
+    <SecHead id="sample">たとえば、こんな施策</SecHead>
+    <p class="small secondary lead">{fmt(getShisakuList().length)}の施策から、将来像も判定も違う3つを例に選びました。施策ごとに、{yearLong(LATEST)}の<Term word="推進状況" label="県の判定" />と、そのもとになる<Term word="成果指標" />・<Term word="主な取組" />がどこまで進んだかが分かります。</p>
+    <SampleShisaku items={getSampleShisaku()} />
+    <p class="small more-link"><a href="/shisaku/">施策を一覧で見る<span aria-hidden="true"> →</span></a></p>
+  </section>
 
   <section aria-labelledby="themes">
     {/* 「このサイト独自の分類」の印は、くらしのテーマの一覧と同じく、押すと分け方の説明が出る用語のボタン */}

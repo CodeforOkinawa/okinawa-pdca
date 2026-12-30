@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  load, YEARS, LATEST, nameKey, sameKey, torikumiKey, formerNames, getShisakuList, getKihonList, getShuyou, shuyouRows, shuyouAnchor, getShuyouStatus, SHUYOU_BINS, getTorikumiGroups, getSeikaGroups, torikumiPage, budgetOf,
+  load, YEARS, LATEST, nameKey, sameKey, torikumiKey, formerNames, getShisakuList, getSampleShisaku, SAMPLE_SHISAKU, getKihonList, getShuyou, shuyouRows, shuyouAnchor, getShuyouStatus, SHUYOU_BINS, getTorikumiGroups, getSeikaGroups, torikumiPage, budgetOf,
   getTorikumi, getSeika, trendPoints, seikaDept, deptHref, sectionHref, deptSourcePages, shisakuDepts, DEPTS, sourceLink,
   amountEntries, fundAmounts, visionAmountEntries, FUNDS, budgetGroups, budgetKey, isNoBudgetName, sameAmount, budgetProjectSeries, judgeByGrid, seikaGroupsOf, seikaNameMatches, SEIKA_ALIASES, seikaAlias, getShouraizou, getPlanTree, SHUYOU_COUNT, planPath, planParents,
   countStatuses, kiyoOf, seikaKey, seikaFormerNames, seikaHref, renameCandidates, repostsOf, budgetCardsOf, pastBudgetProjectsOf, budgetProjectOf, getBudgetProjects, budgetProjectEntries, amountTotal, commonShisakuCount, distinctTorikumiCount, indicatorOf, katsudouNameKey, firstYearOf, PATTERNS, statusesOf, torikumiRows, getShuyouGroups, shuyouStatusOfCard, type TorikumiGroup,
@@ -666,4 +666,14 @@ test('「R7から」の札（施策のページの取組の行）は、取組を
   assert.ok(g);
   assert.ok(g.patterns.includes('new'));
   assert.equal(firstYearOf(g), LATEST);
+});
+
+test('トップの施策のサンプルは3つで、将来像も判定もそれぞれ違い、成果指標と主な取組がある', () => {
+  // 判定が重なったら、lib/data.ts の SAMPLE_SHISAKU を選び直す
+  const items = getSampleShisaku();
+  assert.deepEqual(items.map((s) => s.id), SAMPLE_SHISAKU);
+  assert.equal(items.length, 3);
+  assert.equal(new Set(items.map((s) => s.shouraizou)).size, 3);
+  assert.equal(new Set(items.map((s) => s.judges[LATEST]).filter(Boolean)).size, 3);
+  none(items.filter((s) => !seikaGroupsOf(s.id).some((g) => g.latest.year === LATEST) || !s.torikumi.some((t) => t.year === LATEST)), (s) => s.id);
 });

@@ -1,0 +1,69 @@
+---
+// トップの、施策のサンプルのカード（施策は lib/data.ts の SAMPLE_SHISAKU）。施策のページの頭と同じ「判定 → 成果指標 → 主な取組」の順で、どの判定のカードも同じ形・同じ大きさにする
+import Icon from './Icon.astro';
+import Chip from './Chip.astro';
+import RouteVals from './RouteVals.astro';
+import StatusBar from './StatusBar.astro';
+import { LATEST, STATUSES, yearLabel, judgeOf, seikaGroupsOf, seikaVals, seikaVerdict, torikumiCells, type Shisaku } from '../lib/data.ts';
+import { shisakuHead, total } from '../lib/heads.ts';
+import { JUDGE_UI } from '../lib/icons.ts';
+
+interface Props { items: Shisaku[] }
+const cards = Astro.props.items.map((s) => {
+  const { tori } = shisakuHead(s);
+  return {
+    s,
+    j: judgeOf(s.judges[LATEST]),
+    seika: seikaGroupsOf(s.id).filter((g) => g.latest.year === LATEST).map((g) => ({ g, verdict: seikaVerdict(g.latest) })),
+    ok: tori['順調'] || 0,
+    n: total(tori),
+  };
+});
+---
+<ul class="samples">
+  {cards.map(({ s, j, seika, ok, n }) => (
+    <li class="sticker sample">
+      <h3><a class="name-link" href={`/shisaku/${s.id}/`}>{s.name}</a></h3>
+      <div class="judge">
+        <span class:list={['jstamp', `tone-${j?.tone ?? 'blank'}`, j && JUDGE_UI[j.key].hatch && 'hatch']} aria-hidden="true">{j ? <><Icon tone={j.tone} shape={JUDGE_UI[j.key].shape} size={11} />{j.key}</> : '—'}</span>
+        <p><span class="lb">県の判定</span><b>{j ? <><span class="sr-only">{j.key} </span>{j.label}</> : '判定なし'}</b></p>
+      </div>
+      <div class="part">
+        <p class="lb">成果指標</p>
+        {seika.map(({ g, verdict }) => (
+          <div class="seika">
+            <p class="s-name">{g.name} <Chip tone={verdict.tone} text={verdict.chip} /></p>
+            <RouteVals vals={seikaVals(g.latest)} />
+          </div>
+        ))}
+      </div>
+      <div class="part">
+        <p class="lb">主な取組</p>
+        <div class="tori"><span><b class="num">{ok}/{n}</b> 件が順調</span><StatusBar categories={STATUSES} label={`${s.name} 主な取組`} size="mini" pop={{ term: '主な取組', year: yearLabel(LATEST), items: torikumiCells(s) }} /></div>
+      </div>
+    </li>
+  ))}
+</ul>
+
+<style>
+  /* PC では3列にし、カードの中の段（名前・判定・成果指標・主な取組）の高さをカードどうしでそろえる（subgrid） */
+  .samples { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .sample { display: grid; grid-template-rows: subgrid; grid-row: span 4; gap: 12px; align-content: start; }
+  .sample h3 { margin: 0; font-size: 1.05rem; line-height: 1.5; }
+  .sample p { margin: 0; }
+  .lb { display: block; font-size: 0.75rem; font-weight: 700; color: var(--ink-2); line-height: 1.5; }
+  .judge { display: flex; align-items: center; gap: 12px; }
+  .judge b { display: block; font-size: 0.9375rem; line-height: 1.45; word-break: auto-phrase; }
+  .judge .jstamp { width: 46px; height: 46px; font-size: 1.15rem; }
+  .part { padding-top: 10px; border-top: 1.5px solid var(--hair); }
+  .seika + .seika { margin-top: 8px; }
+  .s-name { font-size: 0.9375rem; line-height: 1.5; }
+  .s-name :global(.chip) { font-weight: 700; white-space: nowrap; }
+  /* カードの幅で折り返す所が変わらないよう、スタート・いま・ゴールを1行ずつにする */
+  .seika :global(.sc-vals) { flex-direction: column; }
+  .tori { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 0.9375rem; }
+  @media (max-width: 860px) {
+    .samples { grid-template-columns: minmax(0, 1fr); }
+    .sample { grid-template-rows: none; grid-row: auto; }
+  }
+</style>
