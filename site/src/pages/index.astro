@@ -99,7 +99,7 @@ const kaitei = boshuState(KAITEI_BOSHU);
 
   <section aria-labelledby="sample">
     <SecHead id="sample">たとえば、こんな施策</SecHead>
-    <p class="small secondary lead">{fmt(getShisakuList().length)}の施策から、将来像も判定も違う3つを例に選びました。施策ごとに、{yearLong(LATEST)}の<Term word="推進状況" label="県の判定" />と、そのもとになる<Term word="成果指標" />・<Term word="主な取組" />がどこまで進んだかが分かります。</p>
+    <p class="small secondary lead">{fmt(getShisakuList().length)}の施策から、くらしに身近な3つを例に選びました。施策ごとに、{yearLong(LATEST)}の<Term word="推進状況" label="県の判定" />と、そのもとになる<Term word="成果指標" />・<Term word="主な取組" />がどこまで進んだかが分かります。</p>
     <SampleShisaku items={getSampleShisaku()} />
     <p class="small more-link"><a href="/shisaku/">施策を一覧で見る<span aria-hidden="true"> →</span></a></p>
   </section>

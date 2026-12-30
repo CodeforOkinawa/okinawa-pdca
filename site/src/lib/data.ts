@@ -600,9 +600,9 @@ export function getShisaku(id: string) {
   return getShisakuList().find((s) => s.id === id);
 }
 
-// トップに出す施策のサンプル（components/SampleShisaku.astro）。どんなサイトかを伝えるため、身近な言葉の施策で、将来像も判定もそれぞれ違うものを選び、
-// 良いもの・遅れているもののどちらかに寄せない。並びは施策コードの順。判定は年度で変わるので、重なったら選び直す（test/integrity.test.ts が落ちる）
-export const SAMPLE_SHISAKU = ['1-4-c-1', '2-4-a-2', '3-12-d-3'];
+// トップに出す施策のサンプル（components/SampleShisaku.astro）。どんなサイトかを伝えるため、くらしに身近な施策で、将来像がそれぞれ違うものを選び、
+// 順調なものだけ・遅れているものだけにしない。並びは施策コードの順。判定は年度で変わるので、3つとも同じになったら選び直す（test/integrity.test.ts が落ちる）
+export const SAMPLE_SHISAKU = ['1-3-a-3', '2-1-b-1', '3-12-d-2'];
 export const getSampleShisaku = () => getShisakuList().filter((s) => SAMPLE_SHISAKU.includes(s.id));
 
 // ページの階層（components/Hierarchy.astro）の1段。いまのページの上の段だけを並べる。href の無い段（施策展開）は、ページが無いのでリンクにしない

@@ -668,12 +668,13 @@ test('「R7から」の札（施策のページの取組の行）は、取組を
   assert.equal(firstYearOf(g), LATEST);
 });
 
-test('トップの施策のサンプルは3つで、将来像も判定もそれぞれ違い、成果指標と主な取組がある', () => {
-  // 判定が重なったら、lib/data.ts の SAMPLE_SHISAKU を選び直す
+test('トップの施策のサンプルは3つで、将来像がそれぞれ違い、判定が3つとも同じではなく、成果指標と主な取組がある', () => {
+  // 判定が3つとも同じになったら、lib/data.ts の SAMPLE_SHISAKU を選び直す
   const items = getSampleShisaku();
   assert.deepEqual(items.map((s) => s.id), SAMPLE_SHISAKU);
   assert.equal(items.length, 3);
   assert.equal(new Set(items.map((s) => s.shouraizou)).size, 3);
-  assert.equal(new Set(items.map((s) => s.judges[LATEST]).filter(Boolean)).size, 3);
+  assert.ok(items.every((s) => s.judges[LATEST]));
+  assert.ok(new Set(items.map((s) => s.judges[LATEST])).size > 1);
   none(items.filter((s) => !seikaGroupsOf(s.id).some((g) => g.latest.year === LATEST) || !s.torikumi.some((t) => t.year === LATEST)), (s) => s.id);
 });
